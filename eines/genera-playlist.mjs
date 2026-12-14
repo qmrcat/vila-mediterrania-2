@@ -1,6 +1,6 @@
 /** Regenera music/playlist.json amb els àudios de la carpeta music.
  * Només cal per a allotjaments estàtics (Apache, GitHub Pages, Live Server):
- * el servidor inclòs (Inicia-Vila.exe, node server.mjs) genera la llista sol.
+ * el servidor inclòs (Inicia-Windows.bat, node server.mjs) genera la llista sol.
  * Executa des de la carpeta del joc: node eines/genera-playlist.mjs */
 import {readdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';

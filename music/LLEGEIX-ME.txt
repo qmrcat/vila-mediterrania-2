@@ -2,7 +2,7 @@ MÚSICA DE FONS
 
 Posa els àudios MP3, OGG, WAV, M4A, AAC, FLAC, OPUS o WEBM en aquesta carpeta.
 Amb Inicia-Windows.bat o node server.mjs es detecten automàticament, també dins de subcarpetes.
-Es reprodueixen per ordre de nom i la llista es repeteix. Pots prefixar 01-, 02-...
+Per defecte es reprodueixen en rondes aleatòries sense repeticions. Pots triar l’ordre de nom.
 Prem ♫ i Carpeta del joc per actualitzar la llista després d’afegir fitxers.
 
 Amb Live Server o un allotjament estàtic (Apache, GitHub Pages), el joc llegeix playlist.json.

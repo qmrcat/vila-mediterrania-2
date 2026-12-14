@@ -2,12 +2,12 @@ import {BALCONY_FACES,renderBalconyFacade} from './balcony-facades.js';
 import {designFloor} from './designs.js';
 import {renderAtticRoof} from './attic-roof.js';
 import {createEntranceSupport,createEntranceSteps,renderEntranceSteps} from './entrance-access.js';
-import {terrainY,customBusinessOwner,businessFrontClear} from './model.js';
+import {terrainY,customBusinessOwner,businessFrontClear,middleEntranceAccessible,DIRECTIONS,key} from './model.js';
 import {SPECIAL_SHOPS} from './special-shops.js';
 import {renderEntrance,renderEntranceWindow,renderRaisedEntrance,entranceLayout} from './entrances.js';
 import {customCell,customFloors} from './designs.js';
 /** Shared by the game and the editor, so saved designs look the same in both. */
-export function renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps=createEntranceSteps(world),renderBusiness=null,includes=()=>true){
+export function renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps=createEntranceSteps(world),renderBusiness=null,includes=()=>true,occupied=null){
   const entranceSupported=createEntranceSupport(world);
   for(const b of world.customBuildings??[]){
     if(!includes(b))continue;
@@ -30,6 +30,8 @@ export function renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps=createE
           for(let d=0;d<4;d++){
             const next=neighbours[d];if(next>=0&&customFloors(design,next)>level&&designFloor(design,next,level).style==='solid')continue;
             const worldDirection=(d+b.direction)%4,entry=b.businesses?.find(e=>e.cell===i&&e.floor===level&&e.direction===worldDirection);
+            const [dx,dz]=DIRECTIONS[worldDirection],adjacent=occupied?.get(key(p.x+dx,p.z+dz));
+            if(adjacent?.kind==='house'&&adjacent.levels[Math.floor((base+bottom+.43-terrainY(adjacent))/FLOOR)])continue;
             const shop=entry?customBusinessOwner(world,b,entry):null;
             if(shop&&renderBusiness&&businessFrontClear(world,shop)){
               const doorU=SPECIAL_SHOPS[entry.type]?.door??(entry.type==='bar'?-.31:0);
@@ -44,10 +46,12 @@ export function renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps=createE
             if(type==='blank')continue;
             const ground=world.tiles.find(t=>t.x===p.x&&t.z===p.z);
             const doorU=typeof type==='object'?entranceLayout(type).door:0;
-            const needsAccess=level===0&&(type==='door'||typeof type==='object')&&!entranceSupported(ground,(d+b.direction)%4,doorU);
+            const doorway=!world.previewDesign&&(type==='door'||typeof type==='object');
+            const needsAccess=doorway&&level===0&&!entranceSupported(ground,worldDirection,doorU);
             const steps=needsAccess?entranceSteps(ground,(d+b.direction)%4,doorU,type?.door==='double'?.54:.46):null;
             if(steps)renderEntranceSteps(steps,(shape,color,u,h,depth,sx,sy,sz)=>face(shape,color,d,u,h-base,depth,sx,sy,sz));
-            const unsupported=needsAccess&&!steps;
+            const unsupported=needsAccess&&!steps||doorway&&level>0&&!middleEntranceAccessible(world,
+              customBusinessOwner(world,b,{cell:i,floor:level}),level,worldDirection);
             if(unsupported){
               renderRaisedEntrance(typeof type==='object'?type:null,(shape,color,u,h,depth,sx,sy,sz)=>face(shape,color,d,u,bottom+h,depth,sx,sy,sz),{trim:'#ded0b5',shutter:'#466e68'});
             }else if(typeof type==='object'){

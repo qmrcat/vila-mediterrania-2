@@ -149,7 +149,7 @@ Cal registrar també `BOOLEAN_EXAMPLES` perquè l’edifici trobi la seva forma.
 
 Obre `docs/booleans-demo.html` des del servidor del joc. Una vegada publicat, serà a:
 
-https://qmrcat.github.io/vila-mediterrania/docs/booleans-demo.html
+[Demostració local](./booleans-demo.html)
 
 Permet triar dues formes, desplaçar el volum auxiliar, aplicar les tres operacions, ajustar l’opacitat i girar la vista. El volum auxiliar es pot mostrar semitransparent. També mostra el codi de l’exemple actual per copiar-lo a un mod. No canvia la vila ni exporta automàticament el resultat a l’editor.
 

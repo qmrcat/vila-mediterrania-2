@@ -80,6 +80,7 @@ function renderGrid(){
 }
 function renderPreview(){
   if(!viewer)return;const w=createWorld('brava','empty');for(let z=0;z<design.depth;z++)for(let x=0;x<design.width;x++)editWorld(w,x,z,'land');
+  w.previewDesign=true;
   w.customBuildings.push({x:0,z:0,direction:0,design:structuredClone(design)});viewer.update(w);viewer.boats.visible=false;viewer.grid.visible=false;
 }
 function fit(){if(!viewer)return;viewer.target.set((design.width-1)*1.3/2,(1+design.middleCount)*.43,(design.depth-1)*1.3/2);viewer.scale=Math.max(5.5,design.width*1.3+3,design.depth*1.3+3);viewer.updateCamera();}

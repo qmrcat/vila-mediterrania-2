@@ -1108,7 +1108,7 @@ export function createVillageGeometry(world,{cache,dirty,only,beachMesh}={}){
   const local=only?{...world,tiles:select(world.tiles)}:world;
   renderTerrainRailings(local,add,branch,UNIT);
   renderBeachBars(local,add,UNIT);
-  renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps,renderBusinessFacade,includes);
+  renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps,renderBusinessFacade,includes,map);
   for(const placement of chooseFestiveFlags(festiveCandidates)){
     const flag=createFestiveFlag(placement),{x,z,direction,u,top,depth}=placement,a=direction*Math.PI/2;
     flag.position.set(x*UNIT+Math.cos(a)*u+Math.sin(a)*depth,top,z*UNIT-Math.sin(a)*u+Math.cos(a)*depth);
@@ -1515,6 +1515,7 @@ clearGhost(){
     this.renderer.render(this.scene,this.camera);
   }
   async photograph(){
+    this.clearGhost();
     const previewVisible=this.bridgePreview.visible;this.bridgePreview.visible=false;
     const cloneVisible=this.clonePreview?.visible;if(this.clonePreview)this.clonePreview.visible=false;
     const visible=this.cursor.visible;this.cursor.visible=false;const grid=this.grid.visible;this.grid.visible=false;

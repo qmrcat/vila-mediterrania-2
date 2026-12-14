@@ -1,13 +1,13 @@
 # Biblioteca compartida d’edificis
 
-Els dissenys públics són a `biblioteca/catalog.json`. El joc els llegeix des del mateix lloc web, també a `https://qmrcat.github.io/vila-mediterrania/`. No necessita servidor d’aplicacions, comptes dels jugadors ni credencials de GitHub al navegador. El catàleg inicial és buit: no publica automàticament els dissenys privats.
+Els dissenys públics són a `biblioteca/catalog.json`. El joc els llegeix des del mateix lloc web, també a `https://qmrcat.github.io/vila-mediterrania-2/`. No necessita servidor d’aplicacions, comptes dels jugadors ni credencials de GitHub al navegador. El catàleg inicial és buit: no publica automàticament els dissenys privats.
 
 ## Publicar els teus edificis
 
 1. Obre l’editor d’edificis i crea un disseny, obre’n un de desat o importa el seu JSON. **Desa el disseny** el conserva al navegador.
 2. Desplega **Biblioteca compartida · GitHub** i prem **Descarrega catàleg amb aquest disseny**. La primera vegada es llegeix el catàleg publicat; el disseny actual s’hi afegeix o actualitza sense perdre els altres. El fitxer descarregat es diu `catalog.json`.
 3. Per afegir-ne més, obre cada disseny i repeteix el botó dins de la mateixa sessió. **L’última descàrrega conté tots els dissenys que has anat preparant.** El navegador pot afegir un número al nom: reanomena l’últim fitxer a `catalog.json` abans de pujar-lo.
-4. A [la carpeta biblioteca del repositori](https://github.com/qmrcat/vila-mediterrania/tree/main/biblioteca), utilitza **Add file → Upload files** per substituir `catalog.json`. Revisa els canvis i confirma el commit a la branca que publica GitHub Pages (actualment `main`). No hi pugis un JSON de vila, un mod o el JSON d’un únic edifici com a substitut de tot el catàleg.
+4. A [la carpeta biblioteca del repositori](https://github.com/qmrcat/vila-mediterrania-2/tree/main/biblioteca), utilitza **Add file → Upload files** per substituir `catalog.json`. Revisa els canvis i confirma el commit a la branca que publica GitHub Pages (actualment `main`). No hi pugis un JSON de vila, un mod o el JSON d’un únic edifici com a substitut de tot el catàleg.
 5. Espera que GitHub Pages hagi desplegat el canvi. Al joc, entra a **Els meus edificis → Biblioteca compartida → Actualitza la biblioteca**. Si encara veus la versió anterior, espera que acabi el desplegament i torna-ho a provar.
 
 La descàrrega **no publica** res. Només es comparteix el que tu puges al repositori. Pots consultar els canvis i recuperar versions anteriors amb l’historial de GitHub.

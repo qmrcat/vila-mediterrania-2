@@ -98,9 +98,9 @@ He implementat una capa de modificacions personals separada del nucli del joc.
 
   Treballaràs principalment aquí:
 
-  - Catàleg personal (/C:/Users/jmira/Documents/Projectes/JavaScript-projectes/vila-mediterrania/mods-personals/catalog.js:1)
-  - Registre de renderitzadors (/C:/Users/jmira/Documents/Projectes/JavaScript-projectes/vila-mediterrania/mods-personals/renderers.js:1)
-  - Guia amb exemples (/C:/Users/jmira/Documents/Projectes/JavaScript-projectes/vila-mediterrania/mods-personals/README.md:1)
+  - Catàleg personal (./mods-personals/catalog.js:1)
+  - Registre de renderitzadors (./mods-personals/renderers.js:1)
+  - Guia amb exemples (./mods-personals/README.md:1)
 
   El procés és:
 
@@ -132,7 +132,7 @@ He implementat una capa de modificacions personals separada del nucli del joc.
 
   He preparat aquest document específic:
 
-  /C:/Users/jmira/Documents/Projectes/JavaScript-projectes/vila-mediterrania/MODIFICACIONS-PER-A-LA-IA.md:1
+  ./MODIFICACIONS-PER-A-LA-IA.md:1
 
   Explica:
 
@@ -142,10 +142,10 @@ He implementat una capa de modificacions personals separada del nucli del joc.
   - Com ampliar el nucli sense trencar els teus mods.
   - Quins canvis requeririen una migració.
 
-  També he creat /C:/Users/jmira/Documents/Projectes/JavaScript-projectes/vila-mediterrania/AGENTS.md:1, que indica automàticament als
+  També he creat ./AGENTS.md:1, que indica automàticament als
   agents d’IA que no han de tocar mods-personals/** sense una petició teva explícita.
 
-  El manual general (/C:/Users/jmira/Documents/Projectes/JavaScript-projectes/vila-mediterrania/MANUAL-AMPLIAR-EL-JOC.html) també està
+  El manual general (./MANUAL-AMPLIAR-EL-JOC.html) també està
   adaptat al nou sistema.
 
   ### Verificació

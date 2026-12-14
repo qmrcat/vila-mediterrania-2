@@ -520,6 +520,10 @@ async function init(){
   initCatalogue(BUILDING_GROUPS,selectTool);
   setupVisits();
   scene.preview=preview;
+  $('#world').addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch'&&matchMedia('(max-width:740px)').matches&&controlDrawers.getState().palette)
+      controlDrawers.set('palette',false);
+  });
   $('#brush').onchange=e=>{scene.brush=e.target.checked;clearPreview();};
   $('#construction-palette').addEventListener('change',()=>{clearPreview();if(scene.cursor.visible)preview(scene.hovered);});
   $('#construction-palette').addEventListener('click',e=>{if(e.target.closest('.swatch'))clearPreview();});
@@ -585,22 +589,27 @@ function setupVisits(){
   const sampleKey='vila-mediterrania-2:carrer';
   const enter=()=>{
     try{
-      const data=localStorage.getItem(sampleKey);
+      let data=null;try{data=localStorage.getItem(sampleKey);}catch{}
       const next=data===null?carrerDelMar(world.region):readVillage(data);
       scene.endTerrainStroke();closeMenu();
       active={world,history,view:{theta:scene.theta,phi:scene.phi,scale:scene.scale,target:scene.target.clone()},panels:controlDrawers.getState(),tool};
       slot=sampleKey;history=new History();world=next;
-      $('#return-home').hidden=false;$('#sample').hidden=true;
+      $('#return-home').hidden=false;$('#sample').hidden=true;$('#reset-sample').hidden=false;
       refresh(false);selectTool('navigate');controlDrawers.set('palette',false,false);
       scene.home();scene.theta=.62;scene.phi=.97;scene.scale=18;scene.updateCamera();
       toast('Carrer del Mar · Els canvis de l’exemple es desen a part.');
     }catch(error){toast(error.message);}
   };
   $('#sample').onclick=enter;
+  $('#reset-sample').onclick=()=>{
+    if(!active)return;
+    history.push(world);world=carrerDelMar(world.region);refresh();closeMenu();
+    scene.home();scene.theta=.62;scene.phi=.97;scene.scale=18;scene.updateCamera();
+  };
   $('#return-home').onclick=()=>{
     scene.endTerrainStroke();closeMenu();
     ({world,history}=active);slot=STORAGE_KEY;
-    $('#return-home').hidden=true;$('#sample').hidden=false;
+    $('#return-home').hidden=true;$('#sample').hidden=false;$('#reset-sample').hidden=true;
     refresh(false);selectTool(active.tool);Object.assign(scene,active.view);scene.updateCamera();
     for(const [name,value] of Object.entries(active.panels))controlDrawers.set(name,value);
     active=null;
@@ -638,7 +647,7 @@ function preview(cell){
   const id=[cell.x,cell.z,cell.level,tool].join('/');
   if(scene.previewId===id)return;
   clearPreview();
-  let next=structuredClone(world),result,points=[cell];
+  let next=structuredClone(world),result,points=[{x:cell.x,z:cell.z}];
   try{
     if(tool==='bridge'){
       if(!bridgeStart)return;
