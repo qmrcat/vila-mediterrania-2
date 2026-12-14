@@ -8,14 +8,15 @@ export function createEntranceSupport(world){
   for(const t of world.tiles)if(t.patio){const p=patioCell(t);platforms.add(key(p.x,p.z));}
   return (house,d,u=0,width=.30)=>{
     const base=terrainY(house);
-    // Keep the existing entrances along the lowest coastal level.
-    if(base<=.26)return true;
+
     const [dx,dz]=DIRECTIONS[d],x=house.x+dx,z=house.z+dz,next=tiles.get(key(x,z));
     const bridge=bridgeAt(world,x,z);
+    if(landmarkAt(world,x,z)||marketAt(world,x,z)||churchAt(world,x,z)||townHallAt(world,x,z)||customAt(world,x,z))return false;
+    if(next?.kind==='house'||next?.terrainRailing?.sides?.includes((d+2)%4))return false;
     return [u-width/2,u,u+width/2].every(offset=>{
       const px=house.x+dx*.5+dz*offset/1.3,pz=house.z+dz*.5-dx*offset/1.3;
       let height=-Infinity;
-      if(next&&next.kind!=='beach'){
+      if(next&&(isFirmGround(next.kind)||next.kind==='stairs')){
         height=platforms.has(key(x,z))?terrainY(next):terrainSurfaceY(next,px-x,pz-z);
         if(next.kind==='stairs'){
           const [sx,sz]=DIRECTIONS[next.rotation],depth=((px-x)*sx+(pz-z)*sz)*1.3;
@@ -45,7 +46,8 @@ export function createEntranceSteps(world){
     return terrainSurfaceY(t,x/1.3-cx,z/1.3-cz);
   }
   return (house,d,u=0,width=.46)=>{
-    if(!hasSlope(house))return null;
+    const [vx,vz]=DIRECTIONS[d],road=tiles.get(key(house.x+vx,house.z+vz));
+    if(!hasSlope(house)&&!hasSlope(road))return null;
     const id=`${house.x},${house.z},${d},${u},${width}`;
     if(cache.has(id))return cache.get(id);
     const base=terrainY(house),[dx,dz]=DIRECTIONS[d],start=.68,tread=.15;

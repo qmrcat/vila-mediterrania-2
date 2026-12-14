@@ -1,3 +1,5 @@
+import {neighbourhood,cellId} from './neighbourhood.js';
+import {coastTexture} from './sea-depth.js';
 import {createPersonalGeometries} from './personal-geometries.js';
 import {CONFIG} from '../config.js';
 import {partMaterialKey,normalizePartMaterial,createPartMaterial,createPartMeshes} from './part-materials.js';
@@ -177,8 +179,19 @@ export function createPickingGeometry(world,pickingMaterial){
 }
 
 /** All repeating architecture is instanced, so windows do not each cost a draw call. */
-export function createVillageGeometry(world){
-  const batches=new Map(),flags=[],festiveCandidates=[];
+function release(group){
+  for(const m of group?.children??[]){
+    m.dispose?.();
+    if(m.userData.ownsGeometry)m.geometry.dispose();
+    if(m.userData.ownsMaterial)m.material.dispose();
+    m.userData.ghostMaterial?.dispose();
+  }
+}
+export function createVillageGeometry(world,{cache,dirty,only,beachMesh}={}){
+  const totals=new Map(),flags=[],allCandidates=[];
+  let batches=totals,festiveCandidates=allCandidates;
+  const includes=p=>!only||only.has(cellId(p));
+  const select=items=>(items??[]).filter(includes);
   const helper=new THREE.Object3D();
   const map=new Map(world.tiles.map(t=>[key(t.x,t.z),t]));
   for(const m of world.markets??[])for(const c of marketCells(m)){
@@ -633,9 +646,15 @@ export function createVillageGeometry(world){
     }
   }
   function renderBusinessFacade(shop,bottom){const d=shop.business.direction;if(Object.hasOwn(SPECIAL_SHOPS,shop.business.type))renderSpecialShop(shop.business,(shape,color,u,h,depth,sx,sy,sz,ry=0,rx=0,rz=0)=>face(shape,color,shop,d,u,bottom+h,depth,sx,sy,sz,ry,rx,rz));else if(shop.business.type==='greengrocer')fruitFacade(shop,d,bottom);else if(shop.business.type==='grocery')groceryFacade(shop,d,bottom);else if(shop.business.type==='butcher')butcherFacade(shop,d,bottom);else if(shop.business.type==='bakery')bakeryFacade(shop,d,bottom);else if(shop.business.type==='fishmonger')fishmongerFacade(shop,d,bottom);else if(shop.business.type==='pharmacy')pharmacyFacade(shop,d,bottom);else if(shop.business.type==='florist')floristFacade(shop,d,bottom);else if(shop.business.type==='newsstand')newsstandFacade(shop,d,bottom);else if(shop.business.type==='restaurant')restaurantFacade(shop,d,bottom);else barFacade(shop,d,bottom);}
-  for(const owner of terraces.values())barTerrace(owner);
+  for(const owner of terraces.values())if(includes(owner))barTerrace(owner);
   for(const t of world.tiles){
-    if(t.kind==='beach')continue;
+    if(!includes(t)||t.kind==='beach')continue;
+    if(cache){
+      const id=cellId(t);
+      if(!dirty.has(id)&&cache.has(id))continue;
+      batches=new Map();festiveCandidates=[];
+      cache.set(id,{batches,festiveCandidates});
+    }
     const x=t.x*UNIT,z=t.z*UNIT,y=terrainY(t),n=randomAt(t.appearance?.x??t.x,t.appearance?.z??t.z);
     const neighbours=DIRECTIONS.map(([dx,dz])=>map.get(key(t.x+dx,t.z+dz)));
     const coast=neighbours.some(t=>!t);
@@ -708,6 +727,7 @@ export function createVillageGeometry(world){
     const treeY=treeGroundY(t);
     const personalTreeRenderer=PERSONAL_TREE_RENDERERS[t.kind];
     if(personalTreeRenderer)personalTreeRenderer(t,{x,y:treeY,z,seed:n,unit:UNIT,add,branch,randomAt});
+    if(t.kind==='land'&&coast&&isBrava&&!sloping&&!flagPole&&n>.76&&!spaces.has(key(t.x,t.z))&&!bridgeAt(world,t.x,t.z))pine(x,treeY,z,n);
     if(t.kind==='pine')pine(x,treeY,z,n);
     if(t.kind==='palm')palm(x,treeY,z,n);
     if(t.kind==='oak')oak(x,treeY,z,n);
@@ -741,7 +761,17 @@ export function createVillageGeometry(world){
     for(let floor=0;floor<t.floors;floor++){
       if(!t.levels[floor])continue;
       const bottom=y+floor*FLOOR,wall=COLORS[t.floorColors?.[floor]??t.color].hex;
-      box(wall,x,bottom+FLOOR/2,z,1.255,FLOOR,1.255);
+      const lime=wall==='#f5eee0'&&n<.45?'#f2e7d3':wall;
+      box(lime,x,bottom+FLOOR/2,z,1.255,FLOOR,1.255);
+      // Tanquem les juntes de les mitgeres i enfosquim suaument el sòcol.
+      for(let d=0;d<4;d++){
+        const next=neighbours[d];
+        if(next?.kind==='house'&&solidAtHeight(next,bottom+.04)&&solidAtHeight(next,bottom+FLOOR-.04)){
+          face('box',lime,t,d,0,bottom+FLOOR/2,.639,1.254,FLOOR,.024);
+        }else if(!floor&&next&&isFirmGround(next.kind)&&!hasSlope(next)&&terrainY(next)===bottom){
+          for(let i=0;i<3;i++)face('box',['#afa48e','#c3b9a2','#d1c7b1'][i],t,d,0,bottom+.013,.675+i*.034,1.245,.004,.035);
+        }
+      }
       for(let d=0;d<4;d++){
         const next=neighbours[d];
         if(solidAtHeight(next,bottom+.22)&&solidAtHeight(next,bottom+.7))continue;
@@ -853,11 +883,26 @@ export function createVillageGeometry(world){
         roofPart('box',roofColor,side*.335,.17,0,.81,.065,1.37,-side*angle);
         for(let line=-4;line<=4;line++)roofPart('box','#d4966d',side*.335,.203,line*.146,.81,.027,.024,-side*angle);
       }
-      roofPart('box','#d49a72',0,.39,0,.10,.075,1.39);
+      for(const side of [-1,1]){
+        roofPart('box','#8f5541',side*.64,.003,0,.08,.063,1.355);
+        for(let i=-5;i<=5;i++)roofPart('box','#b36548',side*.35,.217,i*.122,.785,.026,.034,-side*angle);
+      }
+      roofPart('box','#ce764e',0,.39,0,.105,.087,1.39);
       if(n>.55){roofPart('box','#ebe2cf',.3,.49,-.28,.18,.51,.18);roofPart('box','#ba7858',.3,.77,-.28,.25,.065,.25);}
     }
   }
-  for(const t of world.tiles.filter(t=>t.patio)){
+  if(cache){
+    batches=totals;festiveCandidates=allCandidates;
+    for(const t of world.tiles){
+      const entry=cache.get(cellId(t));if(!entry||t.kind==='beach')continue;
+      allCandidates.push(...entry.festiveCandidates);
+      for(const [id,b] of entry.batches){
+        if(!totals.has(id))totals.set(id,{...b,matrices:[]});
+        for(const m of b.matrices)totals.get(id).matrices.push(m);
+      }
+    }
+  }
+  for(const t of world.tiles.filter(t=>t.patio&&includes(t))){
     const p=patioCell(t),d=patioDirection(t),y=terrainY(t),wall=COLORS[t.color].hex;
     // Open courtyard: three low enclosing walls, with a street gate at the front.
     face('box','#dfb78c',p,d,0,y+.035,0,1.27,.07,1.27);
@@ -887,6 +932,7 @@ export function createVillageGeometry(world){
     for(const v of [-.35,0])face('box','#88734f',p,d,-.40,y+.15,v,.15,.15,.04);
   }
   for(const b of world.bridges??[]){
+    if(!includes(b.a))continue;
     if(b.type==='stone'){
       renderStoneBridge(world,b,(shape,color,x,y,z,sx,sy,sz,yaw,slope=0)=>{
         add(shape,color,x,y,z,sx,sy,sz,yaw);
@@ -911,7 +957,7 @@ export function createVillageGeometry(world){
       if(h>0){box('#b7a68a',c.x*UNIT,bottom+h/2,c.z*UNIT,.26,h,.76,yaw);box('#cebea0',c.x*UNIT,top-.025,c.z*UNIT,.38,.09,.84,yaw);}
     }
   }
-  for(const m of world.markets??[]){
+  for(const m of select(world.markets)){
     const {width,depth}=marketDimensions(m),cx=(m.x+(width-1)/2)*UNIT,cz=(m.z+(depth-1)/2)*UNIT;
     const ground=world.tiles.find(t=>t.x===m.x&&t.z===m.z),y=terrainY(ground),w=(m.size===4?2:1)*UNIT-.12,len=2*UNIT-.12,a=m.direction*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
     const part=(shape,color,u,h,v,sx,sy,sz,turn=0,tilt=0)=>add(shape,color,cx+c*u+s*v,y+h,cz-s*u+c*v,sx,sy,sz,a+turn,0,tilt);
@@ -942,7 +988,7 @@ export function createVillageGeometry(world){
     if(m.signName){for(const p of businessSignPixels(m.signName,Math.min(w-.16,.85),.12))part('box','#fff0c9',p.x,1.035+p.y,len/2+.018,p.size,p.size,.01);}
     else [...'MERCAT'].forEach((letter,l)=>{for(let r=0;r<5;r++)for(let col=0;col<3;col++)if(glyphs[letter][r*3+col]==='1')part('box','#fff0c9',(l-2.5)*.105+(col-1)*.025,1.086-r*.025,len/2+.018,.023,.023,.01);});
   }
-  for(const church of world.churches??[]){
+  for(const church of select(world.churches)){
     const {width,depth}=churchDimensions(church),cx=(church.x+(width-1)/2)*UNIT,cz=(church.z+(depth-1)/2)*UNIT;
     const ground=world.tiles.find(t=>t.x===church.x&&t.z===church.z),y=terrainY(ground),a=church.direction*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
     const part=(shape,color,u,h,v,sx,sy,sz,turn=0,tilt=0)=>add(shape,color,cx+c*u+s*v,y+h,cz-s*u+c*v,sx,sy,sz,a+turn,0,tilt);
@@ -1002,7 +1048,7 @@ export function createVillageGeometry(world){
     part('box','#566359',tu,3.96,tv,.04,.34,.04);
     part('box','#566359',tu,4.015,tv,.21,.04,.04);
   }
-  for(const hall of world.townHalls??[]){
+  for(const hall of select(world.townHalls)){
     const {width,depth}=townHallDimensions(hall),cx=(hall.x+(width-1)/2)*UNIT,cz=(hall.z+(depth-1)/2)*UNIT;
     const ground=world.tiles.find(t=>t.x===hall.x&&t.z===hall.z),y=terrainY(ground),a=hall.direction*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
     const part=(shape,color,u,h,v,sx,sy,sz,turn=0,tilt=0)=>add(shape,color,cx+c*u+s*v,y+h,cz-s*u+c*v,sx,sy,sz,a+turn,0,tilt);
@@ -1058,10 +1104,11 @@ export function createVillageGeometry(world){
     part('sphere','#d2b675',-.32,2.49,front+.13,.057,.057,.057);
     const flag=createSenyera();flag.position.set(cx+c*(-.32)+s*(front+.13),y+2.08,cz-s*(-.32)+c*(front+.13));flag.rotation.y=a;flags.push(flag);
   }
-  renderLandmarks(world,add,UNIT,flags);
-  renderTerrainRailings(world,add,branch,UNIT);
-  renderBeachBars(world,add,UNIT);
-  renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps,renderBusinessFacade);
+  renderLandmarks(only?{...world,landmarks:select(world.landmarks)}:world,add,UNIT,flags);
+  const local=only?{...world,tiles:select(world.tiles)}:world;
+  renderTerrainRailings(local,add,branch,UNIT);
+  renderBeachBars(local,add,UNIT);
+  renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps,renderBusinessFacade,includes);
   for(const placement of chooseFestiveFlags(festiveCandidates)){
     const flag=createFestiveFlag(placement),{x,z,direction,u,top,depth}=placement,a=direction*Math.PI/2;
     flag.position.set(x*UNIT+Math.cos(a)*u+Math.sin(a)*depth,top,z*UNIT-Math.sin(a)*u+Math.cos(a)*depth);
@@ -1069,14 +1116,37 @@ export function createVillageGeometry(world){
   }
   const group=new THREE.Group();group.name='village';group.userData.flags=flags;for(const flag of flags)group.add(flag);
   group.userData.animatedGeometryNames=[...new Set([...batches.values()].map(b=>b.shape).filter(id=>personalAnimations.has(id)))];
+// Les peces opaques compatibles poden compartir una sola crida per forma.
+  const plain=new Map();
   for(const {shape,color,matrices} of batches.values()){
-    for(const mesh of createPartMeshes(THREE,geometries[shape],material(color),matrices))group.add(mesh);
+    const paint=material(color);
+    if(typeof color==='string'&&paint.side===THREE.FrontSide&&color!=='#ffe9a0'){
+      if(!plain.has(shape))plain.set(shape,[]);
+      plain.get(shape).push({color:paint.color,matrices});
+    }else for(const mesh of createPartMeshes(THREE,geometries[shape],paint,matrices))group.add(mesh);
   }
+  for(const [shape,parts] of plain){
+    const count=parts.reduce((sum,p)=>sum+p.matrices.length,0);
+    const mesh=new THREE.InstancedMesh(geometries[shape],material('#ffffff'),count);
+    let i=0;
+    for(const part of parts)for(const m of part.matrices){
+      mesh.setMatrixAt(i,m);mesh.setColorAt(i++,part.color);
+    }
+    mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+  }
+  if(only){
+    if(world.tiles.some(t=>t.kind==='beach'&&includes(t))){
+      const beach=createBeachMesh({...world,tiles:world.tiles.filter(t=>t.kind!=='beach'||includes(t))});
+      if(beach)group.add(beach);
+    }
+    return group;
+  }
+
   const goats=createGoatGeometry(world,UNIT,geometries,material);group.userData.goats=goats;if(goats.meshes.length)group.add(...goats.meshes);
   const sheep=createSheepGeometry(world,UNIT,geometries,material);group.userData.sheep=sheep;if(sheep.meshes.length)group.add(...sheep.meshes);
   const cows=createCowGeometry(world,UNIT,geometries,material);group.userData.cows=cows;if(cows.meshes.length)group.add(...cows.meshes);
   const poultry=createPoultryGeometry(world,UNIT,geometries,material);group.userData.poultry=poultry;if(poultry.meshes.length)group.add(...poultry.meshes);
-  const beach=createBeachMesh(world);if(beach)group.add(beach);
+  const beach=beachMesh===undefined?createBeachMesh(world):beachMesh;if(beach)group.add(beach);
   return group;
 }
 
@@ -1097,17 +1167,21 @@ export class VillageScene{
     this.sun.shadow.mapSize.set(2048,2048);Object.assign(this.sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:75});this.sun.shadow.bias=-.00015;this.sun.shadow.normalBias=.045;this.sun.shadow.radius=3;this.scene.add(this.sun);
     const seaMaterial=new THREE.MeshPhongMaterial({color:'#51aebc',shininess:55,specular:'#75b9bd'});
     this.time={value:0};
+    this.coastMap={value:null};this.coastWidth={value:1};this.golden={value:0};
     seaMaterial.onBeforeCompile=shader=>{
-      shader.uniforms.uTime=this.time;
+      Object.assign(shader.uniforms,{uTime:this.time,uCoast:this.coastMap,uWidth:this.coastWidth,uGold:this.golden});
       shader.vertexShader='varying vec3 vSea;\n'+shader.vertexShader;
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSea=position;');
-      shader.fragmentShader='uniform float uTime; varying vec3 vSea;\n'+shader.fragmentShader;
+      shader.fragmentShader='uniform float uTime,uWidth,uGold; uniform sampler2D uCoast; varying vec3 vSea;\n'+shader.fragmentShader;
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
         float wave=sin(vSea.x*2.2 + sin(vSea.y*.7+uTime*.28)*1.4 + uTime*.32)*sin(vSea.y*3.8-uTime*.25);
         float gleam=smoothstep(.86,1.0,wave);
-        float depth=smoothstep(2.0,21.0,length(vSea.xy));
-        diffuseColor.rgb=mix(diffuseColor.rgb*1.19,diffuseColor.rgb*.88,depth);
-        diffuseColor.rgb+=gleam*.065;
+        float distanceToLand=8.0*(1.0-texture2D(uCoast,vec2(.5)+vec2(vSea.x,-vSea.y)/uWidth).r);
+        float depth=smoothstep(.35,mix(2.65,6.6,uGold),distanceToLand+.04*wave);
+        vec3 shallows=mix(vec3(.09,.49,.45),vec3(.18,.65,.56),uGold);
+        vec3 deep=mix(vec3(.012,.139,.225),vec3(.025,.25,.32),uGold);
+        diffuseColor.rgb=mix(shallows,deep,depth)+gleam*.022;
+        diffuseColor.a=mix(.76,1.,smoothstep(.48,1.28,distanceToLand));
       `);
     };
     this.sea=new THREE.Mesh(new THREE.PlaneGeometry(300,300),seaMaterial);this.sea.rotation.x=-Math.PI/2;this.sea.position.y=-.045;this.sea.receiveShadow=true;this.scene.add(this.sea);
@@ -1149,8 +1223,21 @@ export class VillageScene{
       const panLimit=limit*UNIT+3;this.target.x=THREE.MathUtils.clamp(this.target.x,-panLimit,panLimit);this.target.z=THREE.MathUtils.clamp(this.target.z,-panLimit,panLimit);this.updateCamera();
     }
     this.tileMap=new Map(world.tiles.map(t=>[key(t.x,t.z),t]));
-    if(this.village){this.scene.remove(this.village);this.village.children.forEach(m=>{m.dispose?.();if(m.userData.ownsGeometry)m.geometry.dispose();if(m.userData.ownsMaterial)m.material.dispose();});}
-    this.village=createVillageGeometry(world);this.scene.add(this.village);
+    const changes=neighbourhood(world,this.state);
+    const sameCoast=this.state?.coastline===changes.coastline;
+    if(!sameCoast){
+      this.coastMap.value?.dispose();this.coastMap.value=coastTexture(world);
+      this.coastWidth.value=(world.gridSize+16)*UNIT;
+      this.golden.value=Number(world.region==='daurada');
+    }
+    this.state=changes;this.cache??=new Map();
+    for(const id of changes.changed)this.cache.delete(id);
+    if(this.village){
+      if(sameCoast&&this.beachMesh)this.village.remove(this.beachMesh);
+      this.scene.remove(this.village);release(this.village);
+    }
+    this.village=createVillageGeometry(world,{cache:this.cache,dirty:changes.dirty,beachMesh:sameCoast?this.beachMesh:undefined});
+    this.scene.add(this.village);
     this.beachMesh=this.village.getObjectByName('beach');
     const translucent=!!this.beachMesh;
     if(this.sea.material.transparent!==translucent)this.sea.material.needsUpdate=true;
@@ -1399,5 +1486,5 @@ export class VillageScene{
     this.clonePreview.position.set((rect.x+(rect.width-1)/2)*UNIT,(tile?terrainY(tile):.01)+.1,(rect.z+(rect.depth-1)/2)*UNIT);
     this.clonePreview.material.color.set(valid?'#9de6bd':'#ff8d73');
   }
-  dispose(){this.clonePreview?.geometry.dispose();this.clonePreview?.material.dispose();this.endTerrainStroke();this.bridgePreview.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});cancelAnimationFrame(this.animation);this.abort.abort();this.resizeObserver.disconnect();this.renderer.dispose();}
+  dispose(){this.coastMap.value?.dispose();release(this.village);this.clonePreview?.geometry.dispose();this.clonePreview?.material.dispose();this.endTerrainStroke();this.bridgePreview.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});cancelAnimationFrame(this.animation);this.abort.abort();this.resizeObserver.disconnect();this.renderer.dispose();}
 }

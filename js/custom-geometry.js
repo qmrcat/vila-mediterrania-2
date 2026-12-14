@@ -7,9 +7,10 @@ import {SPECIAL_SHOPS} from './special-shops.js';
 import {renderEntrance,renderEntranceWindow,renderRaisedEntrance,entranceLayout} from './entrances.js';
 import {customCell,customFloors} from './designs.js';
 /** Shared by the game and the editor, so saved designs look the same in both. */
-export function renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps=createEntranceSteps(world),renderBusiness=null){
+export function renderCustomBuildings(world,add,UNIT,FLOOR,entranceSteps=createEntranceSteps(world),renderBusiness=null,includes=()=>true){
   const entranceSupported=createEntranceSupport(world);
   for(const b of world.customBuildings??[]){
+    if(!includes(b))continue;
     const design=b.design,base=terrainY(world.tiles.find(t=>t.x===b.x&&t.z===b.z)),a=b.direction*Math.PI/2;
     for(let i=0;i<design.ground.length;i++){
       const p=customCell(b,i),x=p.x*UNIT,z=p.z*UNIT,floors=customFloors(design,i);
