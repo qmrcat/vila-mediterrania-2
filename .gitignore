@@ -1,0 +1,9 @@
+.env
+.env.local
+*.wav
+LesMevesNotes
+config copy.js
+*còpia*
+*copia*
+.gitignore
+copies

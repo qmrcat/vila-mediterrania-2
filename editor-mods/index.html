@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller de mods · Vila Mediterrània</title>
+<link rel="stylesheet" href="./style.css?v=fda55462b4">
+<!-- versions:inici · generat per actualitza-versio.mjs; no l’editis a mà -->
+<script type="importmap">
+{"imports":{
+  "../config.js":"../config.js?v=56f77d9e42",
+  "./ai-contract.js":"./ai-contract.js?v=d505564678",
+  "./ai-generate.js":"./ai-generate.js?v=cb332247f0",
+  "./ai-panel.js":"./ai-panel.js?v=c010c8911a",
+  "./ai-providers.js":"./ai-providers.js?v=21cd3c1300",
+  "./constants.js":"./constants.js?v=ad225baaca",
+  "./editor.js":"./editor.js?v=44fa882cdc",
+  "./exporters.js":"./exporters.js?v=0234cdebb3",
+  "./format.js":"./format.js?v=514ed4da0b",
+  "./json-mods-data.js":"./json-mods-data.js?v=49f1f4cccf",
+  "./json-mods.js":"./json-mods.js?v=21070fef0b",
+  "./library.js":"./library.js?v=73a44e1038",
+  "./personal-shapes.js":"./personal-shapes.js?v=9b3f03bee0",
+  "./shapes.js":"./shapes.js?v=334e7db24d",
+  "./starters.js":"./starters.js?v=8a5c71b747",
+  "./viewport.js":"./viewport.js?v=91a48f3906",
+  "../js/agricultural-types.js":"../js/agricultural-types.js?v=c027d8757d",
+  "../js/balcony-facades.js":"../js/balcony-facades.js?v=4b81ed96c5",
+  "../js/barber-pole.js":"../js/barber-pole.js?v=ad8b34c26b",
+  "../js/building-signs.js":"../js/building-signs.js?v=cc3a0e4e30",
+  "../js/business-signs.js":"../js/business-signs.js?v=4702972fe3",
+  "../js/designs.js":"../js/designs.js?v=848e21a18a",
+  "../js/entrances.js":"../js/entrances.js?v=b0cbcdf906",
+  "../js/lodging-geometry.js":"../js/lodging-geometry.js?v=6cec1e2f7a",
+  "../js/menu-order.js":"../js/menu-order.js?v=cfd90672e1",
+  "../js/model.js":"../js/model.js?v=4df2fa0fa3",
+  "../js/personal-content.js":"../js/personal-content.js?v=f0e1299206",
+  "../js/personal-geometries.js":"../js/personal-geometries.js?v=1126e53da2",
+  "../js/slope-geometry.js":"../js/slope-geometry.js?v=f0fbcf7287",
+  "../js/solid-geometry.js":"../js/solid-geometry.js?v=d78201e17a",
+  "../js/stone-bridge.js":"../js/stone-bridge.js?v=878246ef3d",
+  "../js/terrain-railings.js":"../js/terrain-railings.js?v=fbab55668d",
+  "../js/wall-geometry.js":"../js/wall-geometry.js?v=681ef3bcd9",
+  "../mods-personals/catalog.js":"../mods-personals/catalog.js?v=3439a62450",
+  "../mods-personals/geometries.js":"../mods-personals/geometries.js?v=21f64bf8c8",
+  "../mods-personals/israel-flag-animation.js":"../mods-personals/israel-flag-animation.js?v=24ebd9ca9b",
+  "../mods-personals/israel-flag-definition.js":"../mods-personals/israel-flag-definition.js?v=b8ccaed48d",
+  "../mods-personals/israel-flag-geometries.js":"../mods-personals/israel-flag-geometries.js?v=10a1d828b1",
+  "../mods-personals/israel-flag.js":"../mods-personals/israel-flag.js?v=709752a7ac",
+  "../mods-personals/json-mod-extra/json-casa-navas.js":"../mods-personals/json-mod-extra/json-casa-navas.js?v=c39839d995",
+  "../mods-personals/json-mod-extra/json-fita-de-terma.js":"../mods-personals/json-mod-extra/json-fita-de-terma.js?v=fa97de70a7",
+  "../mods-personals/json-mods-data.js":"../mods-personals/json-mods-data.js?v=bb760f1a38",
+  "../mods-personals/json-mods.js":"../mods-personals/json-mods.js?v=1dfa152afe",
+  "../mods-personals/mods-geometry/ajuntament-amb-rellotge-geometry.js":"../mods-personals/mods-geometry/ajuntament-amb-rellotge-geometry.js?v=f1e8429b47",
+  "../mods-personals/mods-geometry/casa-mercadal-reus2-geometry.js":"../mods-personals/mods-geometry/casa-mercadal-reus2-geometry.js?v=a0e88e1888",
+  "../mods-personals/mods-geometry/casa-tomas-barbera-geometry.js":"../mods-personals/mods-geometry/casa-tomas-barbera-geometry.js?v=581566e5d7",
+  "../mods-personals/peces-buides.js":"../mods-personals/peces-buides.js?v=7bd214da1b",
+  "../mods-personals/prat-herbes.js":"../mods-personals/prat-herbes.js?v=5107d8a7d5",
+  "../mods-personals/renderers.js":"../mods-personals/renderers.js?v=a5d08954be",
+  "../mods-personals/windmill-geometry.js":"../mods-personals/windmill-geometry.js?v=6e56c8ea99",
+  "../solid-geometry.js":"../solid-geometry.js?v=ecd58a41e1",
+  "../vendor/csg.module.js":"../vendor/csg.module.js?v=bb101a9ba4",
+  "../vendor/three.core.min.js":"../vendor/three.core.min.js?v=61ba0df005",
+  "../vendor/three.module.min.js":"../vendor/three.module.min.js?v=e2b5ee6bcc"
+}}
+</script>
+<!-- versions:final -->
+</head>
+<body>
+<header class="bar">
+  <h1>Taller de mods</h1>
+  <span class="api" id="api-note">comprovant el joc…</span>
+  <label class="field inline"><span>Mod obert</span>
+    <select id="collection"></select>
+  </label>
+  <div class="bar-actions">
+    <button type="button" id="new-mod">Comença un mod</button>
+    <button type="button" id="save-mod" class="primary">Desa</button>
+    <button type="button" id="copy-mod">Desa com a còpia</button>
+    <button type="button" id="delete-mod">Elimina</button>
+    <button type="button" id="import-mod">Importa JSON…</button>
+    <button type="button" id="export-mod">Exporta aquest mod</button>
+    <button type="button" id="export-all">Exporta la col·lecció</button>
+    <label class="check" title="Desa el mod a la col·lecció tot sol mentre el treballes">
+      <input type="checkbox" id="auto-save"> Desa sol</label>
+    <span class="count" id="auto-save-state"></span>
+    <a class="back" href="./MANUAL.html">Manual</a>
+    <a class="back" href="../index.html">Torna al joc</a>
+  </div>
+  <input type="file" id="file" accept="application/json,.json" hidden>
+</header>
+
+<main class="workbench">
+  <aside class="panel" id="left">
+    <section id="meta">
+      <h2>El mod</h2>
+      <label class="field"><span>Nom que veurà el jugador</span>
+        <input type="text" id="mod-name" maxlength="48" autocomplete="off"></label>
+      <label class="field"><span>Identificador al codi</span>
+        <input type="text" id="mod-id" maxlength="32" autocomplete="off" spellcheck="false"></label>
+      <div class="row">
+        <label class="field"><span>Eina</span>
+          <select id="mod-category">
+            <option value="building">Edificis</option>
+            <option value="monument">Monuments</option>
+          </select></label>
+        <label class="field"><span>Parcel·la que veus</span>
+          <select id="mod-preview-size"></select></label>
+      </div>
+      <fieldset class="sizes">
+        <legend>Mides que podrà triar el jugador</legend>
+        <div class="size-grid" id="mod-sizes"></div>
+        <div class="resize-row">
+          <span>Escala el mod a</span>
+          <select id="resize-target"></select>
+          <button type="button" id="resize-run">Escala</button>
+        </div>
+        <p class="hint" id="resize-note"></p>
+      </fieldset>
+      <label class="field"><span>Alçada declarada</span>
+        <span class="height-row">
+          <input type="number" id="mod-height" step="0.01" min="0.1">
+          <label class="check"><input type="checkbox" id="mod-auto-height" checked> mesura-la sola</label>
+        </span></label>
+      <label class="field"><span>Text d’ajuda de l’eina · camp <code>help</code></span>
+        <textarea id="mod-help" rows="3" maxlength="400"></textarea></label>
+    </section>
+
+    <section class="grow" id="parts-section">
+      <h2>Peces <span class="count" id="part-count"></span>
+        <span class="count sel" id="selection-count"></span></h2>
+      <div class="part-tools">
+        <button type="button" id="add-part">Afegeix una peça</button>
+        <button type="button" id="select-all" title="Selecciona totes les peces visibles (Ctrl+A)">Selecciona-ho tot</button>
+        <button type="button" id="duplicate-part" disabled>Duplica</button>
+        <button type="button" id="mirror-part" disabled>Emmiralla</button>
+        <button type="button" id="rotate-part" disabled title="Gira la selecció un quart de volta">Gira 90°</button>
+        <button type="button" id="group-part" disabled title="Uneix la selecció en un grup que es tria i es mou sencer (Ctrl+G)">Agrupa</button>
+        <button type="button" id="ungroup-part" disabled title="Desfà el grup de la selecció (Ctrl+Maj+G)">Desagrupa</button>
+        <button type="button" id="ground-part" disabled title="Baixa la selecció fins que la base toqui el terra (h = 0)">Al terra</button>
+        <button type="button" id="stack-part" disabled title="Posa la resta de la selecció damunt de la peça que queda més baixa">Damunt</button>
+        <button type="button" id="hide-part" disabled title="Treu la selecció de la vista; s’exporta igualment">Amaga</button>
+        <button type="button" id="show-all" disabled>Mostra-les totes</button>
+        <button type="button" id="up-part" disabled>↑</button>
+        <button type="button" id="down-part" disabled>↓</button>
+        <button type="button" id="delete-part" disabled>Esborra</button>
+      </div>
+      <label class="check stage"><input type="checkbox" id="stage-new" checked>
+        Deixa les peces noves fora de la parcel·la</label>
+      <ol class="parts" id="parts"></ol>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="viewport">
+      <canvas id="canvas"></canvas>
+      <div class="views">
+        <button type="button" data-view="south">Sud</button>
+        <button type="button" data-view="east">Est</button>
+        <button type="button" data-view="north">Nord</button>
+        <button type="button" data-view="west">Oest</button>
+        <button type="button" data-view="top">Zenital</button>
+        <button type="button" id="frame">Enquadra</button>
+      </div>
+      <div class="toggles">
+        <label class="check"><input type="checkbox" id="show-heights" checked> Alçades</label>
+        <label class="check"><input type="checkbox" id="show-axes" checked> Eixos</label>
+        <label class="check"><input type="checkbox" id="show-neighbours"> Cases veïnes</label>
+        <label class="check" title="Els quadradets daurats per estirar la peça seleccionada"><input type="checkbox" id="show-handles" checked> Nanses</label>
+      </div>
+    </div>
+    <div class="readout" id="readout"></div>
+    <ul class="notes" id="notes"></ul>
+  </section>
+
+  <aside class="panel" id="right">
+    <section id="inspector">
+      <h2>Peça seleccionada</h2>
+      <p class="empty" id="inspector-empty">Clica una peça a la vista 3D o a la llista per editar-la.</p>
+      <div id="inspector-fields" hidden>
+        <label class="field"><span>Nom de la peça</span>
+          <input type="text" id="part-name" maxlength="40" autocomplete="off"></label>
+        <label class="field"><span>Forma</span>
+          <select id="part-shape"></select></label>
+        <p class="hint" id="shape-hint"></p>
+        <div class="faces-row" id="faces-row" hidden>
+          <span>Cares</span>
+          <input type="number" id="part-faces" min="3" max="256" step="1">
+          <button type="button" id="part-faces-apply" title="Crea una forma personal amb aquestes cares i posa-la a la selecció">Fes-la pròpia</button>
+        </div>
+        <div class="faces-row" id="wall-row" hidden>
+          <span>Paret</span>
+          <input type="number" id="part-wall" min="0.005" step="0.01">
+          <button type="button" id="part-wall-apply" title="Converteix el cilindre en un tub amb aquest gruix de paret, en les mateixes unitats que sx i sz">Fes-lo buit</button>
+        </div>
+        <p class="hint" id="wall-hint" hidden></p>
+        <div class="faces-row" id="cut-row" hidden>
+          <span>Talla</span>
+          <select id="part-cut-side" title="La banda de la peça que es queda, en els eixos de la peça abans de girar-la"></select>
+          <input type="number" id="part-cut-keep" min="5" max="95" step="5" title="Quin percentatge de la peça es queda"><span>%</span>
+          <button type="button" id="part-cut-apply" title="Crea una forma personal amb el tros que es queda i posa-la a la selecció">Talla-la</button>
+        </div>
+        <p class="hint" id="cut-hint" hidden></p>
+        <label class="field"><span>Color</span>
+          <span class="color-row">
+            <input type="color" id="part-color">
+            <input type="text" id="part-color-hex" maxlength="7" spellcheck="false">
+          </span></label>
+        <div class="palette" id="palette"></div>
+        <h3>Material · joc v97</h3>
+        <div class="triplet">
+          <label><span>Opacitat</span><input type="number" id="part-opacity" step="0.05" min="0" max="1"></label>
+          <label><span>Rugositat</span><input type="number" id="part-roughness" step="0.05" min="0" max="1"></label>
+          <label><span>Metall</span><input type="number" id="part-metalness" step="0.05" min="0" max="1"></label>
+        </div>
+        <label class="check"><input type="checkbox" id="part-double-side"> Dibuixa les dues cares</label>
+        <p class="hint">Amb l’opacitat per sota d’1 la peça es torna vidre. Amb els valors de sèrie
+        —1 · 0,92 · 0— la peça s’exporta amb el color sol i val per a qualsevol versió del joc.</p>
+        <h3>Posició dins la cel·la</h3>
+        <div class="triplet">
+          <label><span>u · est</span><input type="number" id="part-u" step="0.01"></label>
+          <label><span>h · alçada</span><input type="number" id="part-h" step="0.01"></label>
+          <label><span>v · sud</span><input type="number" id="part-v" step="0.01"></label>
+        </div>
+        <h3>Mida</h3>
+        <div class="triplet">
+          <label><span>sx</span><input type="number" id="part-sx" step="0.01"></label>
+          <label><span>sy</span><input type="number" id="part-sy" step="0.01"></label>
+          <label><span>sz</span><input type="number" id="part-sz" step="0.01"></label>
+        </div>
+        <div class="part-tools">
+          <button type="button" id="copy-size" title="Desa les tres mides d’aquesta peça">Copia les mides</button>
+          <button type="button" id="paste-size" disabled>Enganxa les mides</button>
+        </div>
+        <p class="hint" id="size-note"></p>
+        <h3>Gir en graus</h3>
+        <div class="triplet">
+          <label><span>Y</span><input type="number" id="part-ry" step="5"></label>
+          <label><span>X</span><input type="number" id="part-rx" step="5"></label>
+          <label><span>Z</span><input type="number" id="part-rz" step="5"></label>
+        </div>
+      </div>
+    </section>
+
+    <section id="ai">
+      <h2>Genera des de fotografies</h2>
+      <p class="hint" id="ai-state">comprovant la passarel·la…</p>
+
+      <div class="drop" id="ai-drop" tabindex="0" role="button"
+           aria-label="Afegeix fotografies">
+        <span>Arrossega-hi fotografies o clica per triar-les</span>
+        <small>Façana, perfil i tres quarts. Fins a quatre.</small>
+      </div>
+      <input type="file" id="ai-file" accept="image/*" multiple hidden>
+      <div class="photos" id="ai-thumbs"></div>
+
+      <label class="field"><span>Què és</span>
+        <textarea id="ai-brief" rows="2" maxlength="600"
+          placeholder="Ermita romànica de pedra, una nau, campanar d'espadanya a ponent."></textarea></label>
+
+      <div class="row">
+        <label class="field"><span>Proveïdor</span>
+          <select id="ai-provider"></select></label>
+        <label class="field"><span>Model</span>
+          <select id="ai-model"></select></label>
+      </div>
+
+      <label class="field" id="ai-key-field" hidden><span>Clau de l’API en aquest navegador</span>
+        <input type="password" id="ai-key" spellcheck="false" autocomplete="off"></label>
+      <p class="hint warn" id="ai-key-warning" hidden>
+        La clau es desa en aquest navegador i qualsevol que obri les eines de
+        desenvolupament d’aquesta pàgina la pot llegir. Fes servir una clau amb
+        límit de despesa.
+      </p>
+
+      <div class="row">
+        <label class="field"><span>Correccions</span>
+          <select id="ai-rounds">
+            <option value="2">Dues rondes · millor</option>
+            <option value="1">Una ronda</option>
+            <option value="0">Cap · més ràpid</option>
+          </select></label>
+        <label class="field"><span>Parcel·la</span>
+          <select id="ai-size"></select></label>
+      </div>
+      <label class="field"><span>Eina</span>
+        <select id="ai-category">
+          <option value="building">Edificis</option>
+          <option value="monument">Monuments</option>
+        </select></label>
+
+      <div class="part-tools">
+        <button type="button" id="ai-run" class="primary">Genera el mod</button>
+        <button type="button" id="ai-preview">Mira què s’enviarà</button>
+        <button type="button" id="ai-cancel" hidden>Atura</button>
+      </div>
+      <p class="hint" id="ai-progress"></p>
+    </section>
+
+    <section id="shapes">
+      <h2>Formes personals</h2>
+      <p class="hint" id="shapes-state"></p>
+      <div class="row">
+        <label class="field"><span>Plantilla</span>
+          <select id="shape-template"></select></label>
+        <label class="field"><span>Nom nou</span>
+          <input type="text" id="shape-name" maxlength="40" spellcheck="false" placeholder="tubDePedra"></label>
+      </div>
+      <div class="part-tools">
+        <button type="button" id="shape-create">Crea la forma</button>
+      </div>
+      <label class="field"><span>Formes del taller</span>
+        <select id="shape-list"></select></label>
+      <p class="empty" id="shape-empty" hidden>Encara no n’has creat cap.</p>
+      <div class="triplet" id="shape-params"></div>
+      <p class="hint" id="shape-note"></p>
+      <div class="part-tools">
+        <button type="button" id="shape-apply">Aplica a la selecció</button>
+        <button type="button" id="shape-rename">Reanomena</button>
+        <button type="button" id="shape-delete">Elimina</button>
+        <button type="button" id="shape-copy" title="Copia només el bloc d’aquesta forma, per enganxar-lo dins del teu PERSONAL_GEOMETRIES">Copia el bloc</button>
+      </div>
+      <label class="field"><span>Formes instal·lades al joc</span>
+        <select id="installed-list"></select></label>
+      <p class="hint" id="installed-note"></p>
+      <div class="part-tools">
+        <button type="button" id="installed-edit" title="Obre-la al taller amb la seva plantilla per retocar-la">Porta-la al taller</button>
+      </div>
+    </section>
+
+    <section id="library">
+      <h2>Biblioteca de peces</h2>
+      <label class="field"><span>Peces desades</span>
+        <select id="block-list"></select></label>
+      <p class="empty" id="block-empty" hidden>Encara no hi ha cap peça desada.</p>
+      <div class="part-tools">
+        <button type="button" id="block-new">Peça nova</button>
+        <button type="button" id="block-insert" class="primary">Insereix</button>
+        <button type="button" id="block-open" title="Obre la peça com un mod de treball per retocar-la">Obre al taller</button>
+        <button type="button" id="block-update" disabled>Actualitza la peça</button>
+        <button type="button" id="block-save">Desa la selecció</button>
+        <button type="button" id="block-rename">Reanomena</button>
+        <button type="button" id="block-duplicate">Duplica</button>
+        <button type="button" id="block-delete">Elimina</button>
+        <button type="button" id="block-import">Importa…</button>
+        <button type="button" id="block-export">Exporta</button>
+      </div>
+      <p class="hint" id="block-editing"></p>
+      <p class="hint">Sense res seleccionat, <b>Desa la selecció</b> desa el mod sencer com a peça.</p>
+      <input type="file" id="block-file" accept="application/json,.json" hidden>
+    </section>
+
+    <section id="align" hidden>
+      <h2>Alinea i distribueix</h2>
+      <p class="hint">Cada grup compta com un bloc i es mou sencer. Es fa servir la mida real de
+      cada peça, girs inclosos.</p>
+      <div class="align-grid">
+        <span class="axis">u · est–oest</span>
+        <button type="button" data-align="u:min">Oest</button>
+        <button type="button" data-align="u:mid">Centre</button>
+        <button type="button" data-align="u:max">Est</button>
+        <button type="button" data-align="u:spread" title="Reparteix els blocs a distàncies iguals, sense moure'n els extrems">Reparteix</button>
+        <span class="axis">h · alçada</span>
+        <button type="button" data-align="h:min">Baix</button>
+        <button type="button" data-align="h:mid">Centre</button>
+        <button type="button" data-align="h:max">Dalt</button>
+        <button type="button" data-align="h:spread" title="Reparteix els blocs a distàncies iguals, sense moure'n els extrems">Reparteix</button>
+        <span class="axis">v · nord–sud</span>
+        <button type="button" data-align="v:min">Nord</button>
+        <button type="button" data-align="v:mid">Centre</button>
+        <button type="button" data-align="v:max">Sud</button>
+        <button type="button" data-align="v:spread" title="Reparteix els blocs a distàncies iguals, sense moure'n els extrems">Reparteix</button>
+      </div>
+    </section>
+
+    <section id="repeat" hidden>
+      <h2>Repeteix la peça</h2>
+      <div class="row">
+        <label class="field"><span>Com</span>
+          <select id="repeat-mode">
+            <option value="line">En filera</option>
+            <option value="ring">En cercle</option>
+          </select></label>
+        <label class="field"><span>Còpies</span>
+          <input type="number" id="repeat-count" min="1" max="60" value="4"></label>
+      </div>
+      <div class="triplet" id="repeat-line">
+        <label><span>pas u</span><input type="number" id="repeat-du" step="0.01" value="0.2"></label>
+        <label><span>pas h</span><input type="number" id="repeat-dh" step="0.01" value="0"></label>
+        <label><span>pas v</span><input type="number" id="repeat-dv" step="0.01" value="0"></label>
+      </div>
+      <div class="row" id="repeat-ring" hidden>
+        <label class="field"><span>Radi</span>
+          <input type="number" id="repeat-radius" step="0.01" value="0.44"></label>
+        <label class="check"><input type="checkbox" id="repeat-face" checked> gira cada còpia</label>
+      </div>
+      <button type="button" id="repeat-run">Crea les còpies</button>
+    </section>
+
+    <section class="grow" id="output-panel">
+      <h2>Exporta</h2>
+      <label class="field"><span>Què vols copiar</span>
+        <select id="output">
+          <optgroup label="Camí A · renderitzador escrit">
+            <option value="module">El renderitzador</option>
+            <option value="register">Els registres de mods-personals</option>
+          </optgroup>
+          <optgroup label="Formes personals">
+            <option value="shapes">El fitxer geometries.js</option>
+          </optgroup>
+          <optgroup label="Camí B · dades i runtime">
+            <option value="json">El JSON del mod</option>
+            <option value="runtime">Com connectar el runtime JSON</option>
+          </optgroup>
+        </select></label>
+      <pre class="code" id="code"></pre>
+      <div class="part-tools">
+        <button type="button" id="copy-code" class="primary">Copia</button>
+        <button type="button" id="download-code">Baixa el fitxer</button>
+      </div>
+      <p class="hint" id="output-note"></p>
+    </section>
+  </aside>
+</main>
+
+<dialog id="ai-dialog">
+  <form method="dialog" class="dialog-head">
+    <h2>El que s’enviarà al model</h2>
+    <button value="close" aria-label="Tanca">×</button>
+  </form>
+  <p class="hint" id="ai-dialog-note"></p>
+  <pre class="code" id="ai-dialog-text"></pre>
+  <div class="part-tools">
+    <button type="button" id="ai-dialog-copy" class="primary">Copia-ho tot</button>
+    <button type="button" id="ai-dialog-download">Baixa-ho</button>
+  </div>
+</dialog>
+
+<p class="toast" id="toast" hidden></p>
+<script type="module" src="./editor.js?v=44fa882cdc"></script>
+</body>
+</html>
