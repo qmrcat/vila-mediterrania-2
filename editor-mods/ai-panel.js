@@ -238,6 +238,7 @@ export function bindAi({ $, fillSelect, toast, onMod, renderMod, context }) {
   });
 
   refreshModels();
-  probeProxy();
+  if(['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&location.pathname.startsWith('/editor-mods/'))probeProxy();
+  else refreshMode();
   renderThumbs();
 }

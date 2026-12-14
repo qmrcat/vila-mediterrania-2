@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ca">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El carrer del Mar · Vila Mediterrània 2.0</title>
+<style>
+*{box-sizing:border-box}body{max-width:970px;margin:auto;padding:20px;background:#fcf8ed;color:#153e41;font:16px/1.45 system-ui}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:normal clamp(27px,4vw,42px) Georgia;margin:14px 0}
+a{color:inherit}button{font:inherit;border:1px solid #205758;border-radius:20px;padding:7px 17px;color:inherit;background:transparent;cursor:pointer}
+button[aria-pressed=true]{background:#205758;color:white}
+figure{margin:8px 0;position:relative;overflow:hidden;border-radius:16px;--split:50%}
+img{display:block;width:100%}#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure::after{content:'';position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#fff}
+input{width:100%;margin:16px 0;accent-color:#b24c2f;cursor:ew-resize}
+footer{font-weight:600}small{color:#48676b}
+</style>
+<header><h1>El carrer del Mar</h1><nav><button id="far" aria-pressed="true">Vista general</button><button id="near" aria-pressed="false">De prop</button></nav></header>
+<figure><img id="new" src="despres0.png" alt="Vila Mediterrània 2.0"><img id="old" src="abans0.png" alt="Versió clàssica"></figure>
+<footer><span>Clàssica · 100</span><span>Vila 2.0 · 201</span></footer>
+<input aria-label="Percentatge visible de la versió clàssica" type="range" min="0" max="100" value="50">
+<small>Desplaça el control per comparar les teules, els graons de la dreta de les cases i el color de l’aigua. Les dues captures tenen la mateixa càmera i la mateixa vila.</small>
+<p><a href="carrer-del-mar.json" download>Desa el carrer en JSON</a> · <a href="daurada.png">Mira la Costa Daurada</a></p>
+<script>
+const find=s=>document.querySelector(s);
+find('input').oninput=e=>find('figure').style.setProperty('--split',e.target.value+'%');
+for(const [i,id] of ['#far','#near'].entries())find(id).onclick=()=>{
+  find('#old').src='abans'+i+'.png';find('#new').src='despres'+i+'.png';
+  for(const button of document.querySelectorAll('button'))button.setAttribute('aria-pressed',String(button===find(id)));
+};
+</script>
+</html>

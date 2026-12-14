@@ -586,6 +586,9 @@ async function init(){
 }
 init().catch(error=>{console.error(error);failure('Cal un navegador amb WebGL 2 i l’acceleració gràfica activada. Si has descarregat el joc, executa Inicia-Windows.bat o obre’l amb un servidor local. Detall: '+error.message);});
 function setupVisits(){
+  function sampleView(){
+    scene.home();Object.assign(scene,{theta:.62,phi:.97,scale:18});scene.updateCamera();
+  }
   const sampleKey='vila-mediterrania-2:carrer';
   const enter=()=>{
     try{
@@ -596,7 +599,7 @@ function setupVisits(){
       slot=sampleKey;history=new History();world=next;
       $('#return-home').hidden=false;$('#sample').hidden=true;$('#reset-sample').hidden=false;
       refresh(false);selectTool('navigate');controlDrawers.set('palette',false,false);
-      scene.home();scene.theta=.62;scene.phi=.97;scene.scale=18;scene.updateCamera();
+      sampleView();
       toast('Carrer del Mar · Els canvis de l’exemple es desen a part.');
     }catch(error){toast(error.message);}
   };
@@ -604,7 +607,7 @@ function setupVisits(){
   $('#reset-sample').onclick=()=>{
     if(!active)return;
     history.push(world);world=carrerDelMar(world.region);refresh();closeMenu();
-    scene.home();scene.theta=.62;scene.phi=.97;scene.scale=18;scene.updateCamera();
+    sampleView();
   };
   $('#return-home').onclick=()=>{
     scene.endTerrainStroke();closeMenu();

@@ -1401,7 +1401,7 @@ export class VillageScene{
     this.cursor.children[0].material.opacity=selected===null?.33:.13;
     this.cursor.children[0].material.color.set(erase?'#ff8d73':'#faffdf');
   }
-clearGhost(){
+  clearGhost(){
     if(this.ghost){this.scene.remove(this.ghost);release(this.ghost);this.ghost=null;}
     this.previewId=null;
     const note=document.getElementById('obstacle');if(note)note.hidden=true;
