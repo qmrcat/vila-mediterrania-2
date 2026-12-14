@@ -65,7 +65,7 @@ export function bindAi({ $, fillSelect, toast, onMod, renderMod, context }) {
   /** Pregunta al servidor quines claus té. No en revela cap. */
   async function probeProxy() {
     try {
-      const response = await fetch('/api/ai/status');
+      const response = await fetch('../api/ai/status');
       if (!response.ok) throw new Error();
       proxyProviders = (await response.json()).providers ?? [];
     } catch { proxyProviders = []; }

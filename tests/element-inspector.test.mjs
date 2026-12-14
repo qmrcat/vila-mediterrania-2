@@ -72,7 +72,7 @@ test('Navega informa amb clic o toc; arrossegar, pinça, cancel·lar i clic dret
   const previous=globalThis.window;globalThis.window=new EventTarget();
   const canvas=new Canvas(),abort=new AbortController();let inspected=0,edited=0;
   const scene={canvas,abort,navigationOnly:true,cursor:{visible:false},world:empty(),scale:10,height:500,target:{x:0,z:0},theta:.7,phi:.9,
-    pick:()=>({x:0,z:0}),onHover:()=>{},setCursor:()=>{},onInspect:()=>inspected++,onClick:()=>edited++,updateCamera:()=>{},zoom:()=>{},onTerrainStrokeEnd:()=>{}};
+    clearGhost:()=>{},pick:()=>({x:0,z:0}),onHover:()=>{},setCursor:()=>{},onInspect:()=>inspected++,onClick:()=>edited++,updateCamera:()=>{},zoom:()=>{},onTerrainStrokeEnd:()=>{}};
   try{
     VillageScene.prototype.installPointerControls.call(scene);
     const click=(extra={})=>{emit(canvas,'pointerdown',extra);emit(canvas,'pointerup',extra);};

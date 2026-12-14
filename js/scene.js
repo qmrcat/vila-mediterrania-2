@@ -1156,7 +1156,7 @@ export class VillageScene{
     this.onTerrainStrokeStart=onTerrainStrokeStart;this.onTerrainStrokeMove=onTerrainStrokeMove;this.onTerrainStrokeEnd=onTerrainStrokeEnd;
     this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true,alpha:false,powerPreference:'high-performance'});
     this.renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,2));
-    this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.2;
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#79c3cb');
     this.scene.fog=new THREE.Fog('#79c3cb',65,135);
@@ -1174,13 +1174,14 @@ export class VillageScene{
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSea=position;');
       shader.fragmentShader='uniform float uTime,uWidth,uGold; uniform sampler2D uCoast; varying vec3 vSea;\n'+shader.fragmentShader;
       shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        float wave=sin(vSea.x*2.2 + sin(vSea.y*.7+uTime*.28)*1.4 + uTime*.32)*sin(vSea.y*3.8-uTime*.25);
-        float gleam=smoothstep(.86,1.0,wave);
+        float swell=sin(vSea.x*.84+vSea.y*.53+uTime*.23);
+        float wave=sin(vSea.x*2.2+sin(vSea.y*1.1+uTime*.28)*1.4+uTime*.32)*sin(vSea.y*6.8+1.4*swell-uTime*.45);
+        float gleam=smoothstep(.88,1.0,wave)*(.6+.4*swell);
         float distanceToLand=8.0*(1.0-texture2D(uCoast,vec2(.5)+vec2(vSea.x,-vSea.y)/uWidth).r);
-        float depth=smoothstep(.35,mix(2.65,6.6,uGold),distanceToLand+.04*wave);
+        float depth=smoothstep(.35,mix(3.2,6.6,uGold),distanceToLand+.04*wave+.15*swell);
         vec3 shallows=mix(vec3(.09,.49,.45),vec3(.18,.65,.56),uGold);
         vec3 deep=mix(vec3(.012,.139,.225),vec3(.025,.25,.32),uGold);
-        diffuseColor.rgb=mix(shallows,deep,depth)+gleam*.022;
+        diffuseColor.rgb=mix(shallows,deep,depth)*(.99+swell*.026)+gleam*vec3(.017,.029,.03);
         diffuseColor.a=mix(.76,1.,smoothstep(.48,1.28,distanceToLand));
       `);
     };
@@ -1213,7 +1214,7 @@ export class VillageScene{
     }
   }
   update(world){
-    this.world=world;
+    this.world=world;this.renderer.shadowMap.needsUpdate=true;
     const limit=worldLimit(world);
     if(this.gridLimit!==limit){
       const visible=this.grid.visible;this.scene.remove(this.grid);this.grid.geometry.dispose();this.grid.material.dispose();
@@ -1281,6 +1282,7 @@ export class VillageScene{
     this.patioOptions=options;if(this.hovered)this.setCursor(this.hovered.x,this.hovered.z,this.eraseCursor,this.hovered.level);
   }
   setLight(value){
+    this.renderer.shadowMap.needsUpdate=true;
     const t=value/100;this.sun.color.set(t>.58?'#ffd2a0':'#fff1d4');
     this.sun.position.set(-16+t*28,25-t*14,14);this.sun.intensity=3.15-t*.65;
     this.hemisphere.intensity=2.6-t*.75;this.renderer.toneMappingExposure=1.2;
@@ -1399,9 +1401,43 @@ export class VillageScene{
     this.cursor.children[0].material.opacity=selected===null?.33:.13;
     this.cursor.children[0].material.color.set(erase?'#ff8d73':'#faffdf');
   }
+clearGhost(){
+    if(this.ghost){this.scene.remove(this.ghost);release(this.ghost);this.ghost=null;}
+    this.previewId=null;
+    const note=document.getElementById('obstacle');if(note)note.hidden=true;
+  }
+  showGhost(model,cells,error='',obstacle=null){
+    this.clearGhost();
+    if(!cells.size)return;
+    const group=this.ghost=error?new THREE.Group():createVillageGeometry(model,{only:cells});
+    for(const mesh of group.children){
+      if(!mesh.userData.ownsMaterial){
+        mesh.material=mesh.material.clone();mesh.userData.ghostMaterial=mesh.material;
+      }
+      Object.assign(mesh.material,{transparent:true,opacity:mesh.material.opacity*.47,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+      mesh.castShadow=false;mesh.renderOrder=5;
+    }
+    const marks=new THREE.InstancedMesh(geometries.box,new THREE.MeshBasicMaterial({color:error?'#ff634a':'#59edc6',transparent:true,opacity:error?.62:.24,depthTest:false,depthWrite:false}),cells.size);
+    marks.userData.ownsMaterial=true;marks.renderOrder=7;
+    const map=new Map(model.tiles.map(t=>[cellId(t),t]));
+    let i=0;
+    for(const id of cells){
+      const [x,z]=id.split(',').map(Number),t=map.get(id);
+      const h=t?terrainY(t):0;
+      const matrix=new THREE.Matrix4().makeScale(UNIT*.94,.032,UNIT*.94).setPosition(x*UNIT,h+.075,z*UNIT);
+      if(t&&hasSlope(t))matrix.premultiply(slopeShearMatrix(t,UNIT));
+      marks.setMatrixAt(i++,matrix);
+    }
+    group.add(marks);this.scene.add(group);
+    if(error){
+      const note=document.getElementById('obstacle');
+      note.textContent=error;note.hidden=false;
+      if(obstacle)this.cursor.visible=false;
+    }
+  }
   installPointerControls(){
     const signal=this.abort.signal,canvas=this.canvas;this.pointers=new Map();let gesture=null;
-    this.endTerrainStroke=()=>{if(gesture?.paint){gesture.paint=false;this.onTerrainStrokeEnd();}};
+    this.endTerrainStroke=(commit=false)=>{if(gesture?.paint){gesture.paint=false;this.onTerrainStrokeEnd(commit);}};
     const paintAt=e=>{
       const r=canvas.getBoundingClientRect();
       const inside=e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom;
@@ -1415,13 +1451,18 @@ export class VillageScene{
       this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(this.pointers.size===1){
         gesture={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false,button:e.button,multi:false};
-        if(!this.navigationOnly&&e.button===0&&e.altKey&&!e.ctrlKey&&!e.metaKey&&e.pointerType!=='touch'&&this.onTerrainStrokeStart()){
+        if(e.pointerType==='touch'&&!this.photoMode){const p=this.pick(e.clientX,e.clientY);if(p)this.preview?.(p);}
+        if(!this.photoMode&&!this.navigationOnly&&e.button===0&&(this.brush||e.altKey)&&!e.ctrlKey&&!e.metaKey&&this.onTerrainStrokeStart()){
           e.preventDefault();gesture.paint=true;gesture.paintGesture=true;gesture.moved=true;paintAt(e);
         }
-      }else {this.endTerrainStroke();gesture.multi=true;gesture.moved=true;gesture.pinch=pinchInfo();}
+      }else {this.endTerrainStroke();this.clearGhost();this.cursor.visible=false;gesture.multi=true;gesture.moved=true;gesture.pinch=pinchInfo();}
     },{signal});
     canvas.addEventListener('pointermove',e=>{
-      const point=this.pick(e.clientX,e.clientY);if(point){this.onHover(point);this.setCursor(point.x,point.z,this.eraseCursor,point.level);}else this.cursor.visible=false;
+      if(!gesture&&!this.photoMode){
+        const point=this.pick(e.clientX,e.clientY);
+        if(point){this.onHover(point);this.setCursor(point.x,point.z,this.eraseCursor,point.level);this.preview?.(point);}
+        else{this.cursor.visible=false;this.clearGhost();}
+      }
       if(!this.pointers.has(e.pointerId)||!gesture)return;
       this.pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(this.pointers.size>1){
@@ -1430,12 +1471,12 @@ export class VillageScene{
       if(gesture.multi)return;
       if(gesture.paintGesture){
         e.preventDefault();
-        if(!e.altKey||!(e.buttons&1))this.endTerrainStroke();
+        if((!e.altKey&&!this.brush)||!(e.buttons&1))this.endTerrainStroke();
         if(gesture.paint)paintAt(e);
         return;
       }
       if(Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY)>6)gesture.moved=true;
-      if(gesture.moved){const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+      if(gesture.moved){this.clearGhost();const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
         if(e.shiftKey||gesture.button===1||gesture.button===2)pan(dx,dy);
         else{this.theta-=dx*.006;this.phi=THREE.MathUtils.clamp(this.phi-dy*.004,.32,1.35);}
         this.updateCamera();this.cursor.visible=false;
@@ -1444,15 +1485,15 @@ export class VillageScene{
     },{signal});
     const finish=(e,cancelled=false)=>{
       if(!this.pointers.has(e.pointerId))return;
-      if(gesture?.paint){if(!cancelled&&e.altKey)paintAt(e);this.endTerrainStroke();}
-      if(!cancelled&&gesture&&!gesture.moved&&!gesture.multi&&gesture.button!==1&&Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY)<=6){
+      if(gesture?.paint){if(!cancelled)paintAt(e);this.endTerrainStroke(!cancelled);}
+      if(!this.photoMode&&!cancelled&&gesture&&!gesture.moved&&!gesture.multi&&gesture.button!==1&&Math.hypot(e.clientX-gesture.startX,e.clientY-gesture.startY)<=6){
         const p=this.pick(e.clientX,e.clientY);
         if(p){if(this.navigationOnly){if(gesture.button===0)this.onInspect(p);}else this.onClick(p,gesture.button===2);}
       }
       this.pointers.delete(e.pointerId);if(!this.pointers.size)gesture=null;
     };
     canvas.addEventListener('pointerup',e=>finish(e),{signal});canvas.addEventListener('pointercancel',e=>finish(e,true),{signal});canvas.addEventListener('lostpointercapture',e=>finish(e,true),{signal});
-    canvas.addEventListener('pointerleave',()=>{if(!this.pointers.size)this.cursor.visible=false;},{signal});
+    canvas.addEventListener('pointerleave',()=>{if(!this.pointers.size){this.cursor.visible=false;this.clearGhost();}},{signal});
     canvas.addEventListener('wheel',e=>{e.preventDefault();this.endTerrainStroke();this.zoom(Math.exp(THREE.MathUtils.clamp(e.deltaY,-150,150)*.0015));},{passive:false,signal});
     window.addEventListener('keyup',e=>{if(e.key==='Alt')this.endTerrainStroke();},{signal});
     window.addEventListener('keydown',e=>{if(e.key!=='Alt')this.endTerrainStroke();},{capture:true,signal});
@@ -1465,6 +1506,12 @@ export class VillageScene{
     if(this.animalsMoving){this.village?.userData.goats?.update(dt);this.village?.userData.sheep?.update(dt);this.village?.userData.cows?.update(dt);this.village?.userData.poultry?.update(dt);}
     if(!this.reducedMotion){this.time.value=time/1000;for(const flag of this.village?.userData.flags??[]){if(flag.userData.festiveFlag)waveFestiveFlag(flag,this.time.value);else waveSenyera(flag,this.time.value);}this.boats.children.forEach((b,i)=>{b.position.y=.05+Math.sin(time*.0013+i)*.025;b.rotation.z=Math.sin(time*.001+i)*.035;});}
     if(!this.reducedMotion)personalAnimations.update(time/1000,this.village?.userData.animatedGeometryNames??[]);
+    if(this.renderer.shadowMap?.enabled&&!this.reducedMotion&&this.village&&time-(this.shadowTime??0)>100){
+      const data=this.village.userData;
+      if(data.flags.length||data.animatedGeometryNames.length||this.animalsMoving&&[data.goats,data.sheep,data.cows,data.poultry].some(herd=>herd.meshes.length)){
+        this.renderer.shadowMap.needsUpdate=true;this.shadowTime=time;
+      }
+    }
     this.renderer.render(this.scene,this.camera);
   }
   async photograph(){
@@ -1486,5 +1533,5 @@ export class VillageScene{
     this.clonePreview.position.set((rect.x+(rect.width-1)/2)*UNIT,(tile?terrainY(tile):.01)+.1,(rect.z+(rect.depth-1)/2)*UNIT);
     this.clonePreview.material.color.set(valid?'#9de6bd':'#ff8d73');
   }
-  dispose(){this.coastMap.value?.dispose();release(this.village);this.clonePreview?.geometry.dispose();this.clonePreview?.material.dispose();this.endTerrainStroke();this.bridgePreview.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});cancelAnimationFrame(this.animation);this.abort.abort();this.resizeObserver.disconnect();this.renderer.dispose();}
+  dispose(){this.clearGhost();this.coastMap.value?.dispose();release(this.village);this.clonePreview?.geometry.dispose();this.clonePreview?.material.dispose();this.endTerrainStroke();this.bridgePreview.children.forEach(m=>{m.geometry.dispose();m.material.dispose();});cancelAnimationFrame(this.animation);this.abort.abort();this.resizeObserver.disconnect();this.renderer.dispose();}
 }

@@ -1,3 +1,49 @@
 #game #return-home{position:absolute;z-index:6;left:50%;top:68px;transform:translateX(-50%);padding:10px 18px;border-radius:22px;background:#14494e;color:white;white-space:nowrap;box-shadow:0 4px 16px #1235}
 #game #sample{color:white;background:#1a585d;text-align:center;border-radius:12px}
 #game #village-menu{max-height:calc(100dvh - 84px);overflow:auto;overscroll-behavior:contain}
+#game.photo-mode>:not(#world):not(#photo-controls){display:none!important}
+#photo-controls,#obstacle{position:absolute;z-index:7;left:50%;transform:translateX(-50%);border-radius:24px;padding:5px;background:#fffcf4;box-shadow:0 6px 20px #093f4938}
+#photo-controls{bottom:24px;white-space:nowrap}
+#photo-controls button,#game #find-item{padding:10px 14px;border-radius:20px;min-height:42px}
+#obstacle{bottom:calc(var(--dock-space) + 10px);background:#803729;color:#fff;padding:11px 20px;text-align:center;width:max-content;max-width:min(90vw,410px);pointer-events:none}
+#catalogue{width:min(490px,94vw);padding:24px}
+#catalogue h2{margin-bottom:18px}
+#catalogue .search-row{display:flex;gap:8px;margin-bottom:12px}
+#catalogue input,#catalogue select{border:1px solid #c8d6cf;background:#f7f6f0;color:#19474d;padding:10px;border-radius:12px;font-size:16px;min-width:0}
+#catalogue input{flex:1}
+#catalogue select{width:auto}
+#catalogue-list{height:min(55dvh,465px);overflow:auto;overscroll-behavior:contain}
+#catalogue-list>div{display:flex;align-items:center;border-bottom:1px solid #2f656820}
+#catalogue-list button:first-child{text-align:left;flex:1;padding:10px;overflow-wrap:anywhere}
+#catalogue-list small{display:block;color:#567272;margin-top:3px}
+#catalogue-list button:last-child{width:44px;height:44px;font-size:23px}
+#catalogue-list [aria-pressed=true]{color:#b9572e}
+#catalogue-list button:hover,#catalogue-list button:focus-visible{background:#e5efea;border-radius:10px}
+#game #find-item{width:100%;margin-bottom:14px;text-align:left;background:#e6eeea;color:#174e50;font-weight:600;display:flex;align-items:center;gap:10px}
+#find-item svg{width:18px;fill:none;stroke:currentColor;stroke-width:2}
+.brush-line{display:flex;gap:6px;align-items:center;padding:8px 0}
+#brush{width:18px;height:18px;accent-color:#1a585d}
+#terrain-options small{display:block;padding:6px 0 12px}
+#game .brand,#game .island-caption,#game #coast-caption{color:#fffdf1;text-shadow:0 1px 5px #0e555b9c}
+#game .top-actions .icon-button{background:#fffcf3e8;border:none;color:#123e44}
+#game .brand h1{font-weight:500;letter-spacing:-.6px}
+#game #construction-tools{background:#fcfbf2ed;border-top:0;box-shadow:0 -4px 28px #0039421a}
+#game #construction-palette{background:#fcfbf4f2;border:0;box-shadow:0 7px 32px #0039421a}
+#game #construction-palette select{font-size:15px}
+#game #construction-tools [data-tool][aria-pressed=true]{background:#194f52;color:#fffdf2;box-shadow:0 3px 6px #143f4826}
+#game #return-home{z-index:4}
+@media(min-width:741px){
+ #game #construction-palette{left:12px;border-radius:18px;bottom:calc(var(--dock-space) + 8px)}
+ #game #construction-tools{width:fit-content;max-width:calc(100vw - 28px);left:50%;transform:translateX(-50%);bottom:10px;border-radius:20px}
+ #game #construction-tools .toolbar{justify-content:safe center}
+ #game #tools-hide{min-height:30px}
+}
+@media(max-width:740px){
+ #game #palette-show{writing-mode:horizontal-tb;top:auto;bottom:calc(var(--dock-space) + 8px)}
+ #game #construction-palette{top:auto;max-height:46dvh;bottom:calc(var(--dock-space) + 6px)}
+ #game #return-home{top:60px;font-size:13px;padding:9px 13px}
+ #game #obstacle{font-size:13px;bottom:auto;top:106px}
+ #game .brand h1{font-size:clamp(14px,4.2vw,18px)}
+ #catalogue{padding:18px}
+}
+@media(prefers-reduced-motion:reduce){#game *,dialog *{transition:none!important;animation:none!important}}

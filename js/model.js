@@ -236,11 +236,11 @@ export function checkPatioHouse(world,x,z,{patioPosition,patioDirection:directio
   if(!Number.isInteger(direction)||direction<0||direction>3||(!Number.isInteger(patioFloors)||patioFloors<1||patioFloors>MAX_PATIO_FLOORS))return {valid:false,message:`Tria una orientació vàlida i d’1 a ${MAX_PATIO_FLOORS} plantes.`};
   const house=world.tiles.find(t=>t.x===x&&t.z===z),candidate={x,z,patio:{position:patioPosition,direction}},p=patioCell(candidate),spaces=businessSpaces(world);
   for(const c of [{x,z},p]){
-    if(!Number.isInteger(c.x)||!Number.isInteger(c.z)||Math.abs(c.x)>worldLimit(world)||Math.abs(c.z)>worldLimit(world))return {valid:false,message:'La casa i el pati han de quedar dins la quadrícula.'};
+    if(!Number.isInteger(c.x)||!Number.isInteger(c.z)||Math.abs(c.x)>worldLimit(world)||Math.abs(c.z)>worldLimit(world))return {valid:false,obstacle:c,message:'La casa i el pati han de quedar dins la quadrícula.'};
     const owner=patioAt(world,c.x,c.z);
-    if((owner&&owner!==house)||(landmarkAt(world,c.x,c.z)||customAt(world,c.x,c.z))||townHallAt(world,c.x,c.z)||churchAt(world,c.x,c.z)||marketAt(world,c.x,c.z)||bridgeAt(world,c.x,c.z)||spaces.has(key(c.x,c.z)))return {valid:false,message:'La casa o el pati coincideixen amb un altre pati, mercat, pont o terrassa.'};
+    if((owner&&owner!==house)||(landmarkAt(world,c.x,c.z)||customAt(world,c.x,c.z))||townHallAt(world,c.x,c.z)||churchAt(world,c.x,c.z)||marketAt(world,c.x,c.z)||bridgeAt(world,c.x,c.z)||spaces.has(key(c.x,c.z)))return {valid:false,obstacle:c,message:'La casa o el pati coincideixen amb un altre pati, mercat, pont o terrassa.'};
     const t=world.tiles.find(t=>t.x===c.x&&t.z===c.z);
-    if(t&&!isFirmGround(t.kind)&&!(t===house&&t.kind==='house'))return {valid:false,message:'Cal terra ferma, carrer o plaça lliure per al pati i la casa.'};
+    if(t&&!isFirmGround(t.kind)&&!(t===house&&t.kind==='house'))return {valid:false,obstacle:c,message:'Cal terra ferma, carrer o plaça lliure per al pati i la casa.'};
   }
   if(house?.kind==='house'&&house.floors>MAX_PATIO_FLOORS)return {valid:false,message:`Aquesta casa supera les ${MAX_PATIO_FLOORS} plantes permeses amb pati. Retira primer els pisos sobrants.`};
   const ground=world.tiles.find(t=>t.x===p.x&&t.z===p.z);
@@ -272,22 +272,22 @@ export function checkBridge(world,a,b,type='classic'){
   const bridge={a,b},cells=bridgeCells(bridge);
   for(let i=0;i<cells.length;i++){
     const c=cells[i];
-    if((landmarkAt(world,c.x,c.z)||customAt(world,c.x,c.z)))return {valid:false,message:'El traçat passa per una construcció.'};
-    if(townHallAt(world,c.x,c.z))return {valid:false,message:'El traçat passa per un ajuntament.'};
-    if(churchAt(world,c.x,c.z))return {valid:false,message:'El traçat passa per una església.'};
-    if(patioAt(world,c.x,c.z))return {valid:false,message:'El traçat passa per un pati.'};
-    if(marketAt(world,c.x,c.z))return {valid:false,message:'El traçat passa per un mercat.'};
-    if(bridgeAt(world,c.x,c.z))return {valid:false,message:'Aquest traçat coincideix amb un altre pont.'};
+    if((landmarkAt(world,c.x,c.z)||customAt(world,c.x,c.z)))return {valid:false,obstacle:c,message:'El traçat passa per una construcció.'};
+    if(townHallAt(world,c.x,c.z))return {valid:false,obstacle:c,message:'El traçat passa per un ajuntament.'};
+    if(churchAt(world,c.x,c.z))return {valid:false,obstacle:c,message:'El traçat passa per una església.'};
+    if(patioAt(world,c.x,c.z))return {valid:false,obstacle:c,message:'El traçat passa per un pati.'};
+    if(marketAt(world,c.x,c.z))return {valid:false,obstacle:c,message:'El traçat passa per un mercat.'};
+    if(bridgeAt(world,c.x,c.z))return {valid:false,obstacle:c,message:'Aquest traçat coincideix amb un altre pont.'};
     if(i===0||i===n)continue;
     const t=tile(c);
-    if(t?.beachBar)return {valid:false,message:'El traçat passa per una guingueta.'};
+    if(t?.beachBar)return {valid:false,obstacle:c,message:'El traçat passa per una guingueta.'};
     if(t&&((!['land','meadow','rocky','beach'].includes(t.kind)&&!isRoad(t.kind))||(t.kind!=='beach'&&terrainY(t)+.22>Math.min(bridgeHeight(world,bridge,(i-.5)/n),bridgeHeight(world,bridge,(i+.5)/n)))))return {valid:false,message:'El pont necessita espai lliure: hi ha terreny massa alt o un element al mig.'};
   }
   if((world.bridges??[]).length>=CONFIG.limits.objectsPerCategory)return {valid:false,message:`Has arribat al màxim de ${CONFIG.limits.objectsPerCategory} ponts.`};
   return {valid:true,message:`${type==='stone'?'Pont de pedra amb arcades':'Pont'} de ${n} caselles. Clica per unir els dos extrems.`};
 }
 export function addBridge(world,a,b,type='classic'){
-  const result=checkBridge(world,a,b,type);if(!result.valid)return {changed:false,message:result.message};
+  const result=checkBridge(world,a,b,type);if(!result.valid)return {changed:false,obstacle:result.obstacle,message:result.message};
   world.bridges.push({a:{x:a.x,z:a.z},b:{x:b.x,z:b.z},...(type==='stone'?{type}: {})});
   return {changed:true,message:'Pont construït. Pots marcar l’inici d’un altre pont.'};
 }
@@ -335,7 +335,7 @@ export function middleEntranceAccessible(world,t,floor,direction){
   if(t?.kind!=='house'||!Number.isInteger(floor)||floor<1||floor>=t.floors-1||!t.levels[floor]||!Number.isInteger(direction)||direction<0||direction>3)return false;
   const [dx,dz]=DIRECTIONS[direction],x=t.x+dx,z=t.z+dz;
   const next=world.tiles.find(c=>c.x===x&&c.z===z);
-  if(!next||!isFirmGround(next.kind)||landmarkAt(world,x,z)||customAt(world,x,z)||townHallAt(world,x,z)||churchAt(world,x,z)||marketAt(world,x,z)||patioAt(world,x,z)||bridgeAt(world,x,z))return false;
+  if(!next||next.terrainRailing?.sides.includes((direction+2)%4)||t.terrainRailing?.sides.includes(direction)||!isFirmGround(next.kind)||landmarkAt(world,x,z)||customAt(world,x,z)||townHallAt(world,x,z)||churchAt(world,x,z)||marketAt(world,x,z)||patioAt(world,x,z)||bridgeAt(world,x,z))return false;
   const y=terrainY(t)+floor*FLOOR_HEIGHT;
   return [-.45,0,.45].every(u=>Math.abs(terrainSurfaceY(next,-dx*.5+dz*u,-dz*.5-dx*u)-y)<=.06);
 }
@@ -365,7 +365,10 @@ export function businessFrontClear(world,t){
   if(t.kind!=='house'||!t.levels[0]||!BUSINESS_TYPES.includes(t.business?.type))return false;
   const p=businessFront(t);if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return false;
   const next=world.tiles.find(c=>c.x===p.x&&c.z===p.z);
-  return !next?.beachBar&&!(landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z))&&!townHallAt(world,p.x,p.z)&&!churchAt(world,p.x,p.z)&&!patioAt(world,p.x,p.z)&&!marketAt(world,p.x,p.z)&&!bridgeAt(world,p.x,p.z)&&(!next||next.kind==='beach'||(isFirmGround(next.kind)&&groundLevel(next)<=groundLevel(t)));
+  if(!next||!isFirmGround(next.kind)||t.terrainRailing?.sides.includes(t.business.direction)||next.terrainRailing?.sides.includes((t.business.direction+2)%4))return false;
+  const drop=terrainY(t)-terrainY(next);
+  if(drop<-.06||drop>.42+1e-6||(drop>.1&&!hasSlope(next)&&!hasSlope(t)))return false;
+  return !next.beachBar&&!(landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z))&&!townHallAt(world,p.x,p.z)&&!churchAt(world,p.x,p.z)&&!patioAt(world,p.x,p.z)&&!marketAt(world,p.x,p.z)&&!bridgeAt(world,p.x,p.z);
 }
 function terraceGround(world,t){
   if(!businessFrontClear(world,t))return false;
@@ -376,7 +379,7 @@ export const barFrontClear=businessFrontClear;
 export function businessSpaces(world){
   const result=new Map();
   // Stable ownership also makes conflicting imported requests render without overlaps.
-  for(const t of [...world.tiles.flatMap(businessOwners),...(world.customBuildings??[]).flatMap(b=>(b.businesses??[]).map(e=>customBusinessOwner(world,b,e)))].sort((a,b)=>a.x-b.x||a.z-b.z)){
+  for(const t of [...world.tiles.filter(t=>t.business||t.upperBusinesses?.length).flatMap(businessOwners),...(world.customBuildings??[]).flatMap(b=>(b.businesses??[]).map(e=>customBusinessOwner(world,b,e)))].sort((a,b)=>a.x-b.x||a.z-b.z)){
     if((t.business?.terrace||t.business?.type==='greengrocer')&&terraceGround(world,t)){
       const p=businessFront(t),id=key(p.x,p.z);if(!result.has(id))result.set(id,t);
     }
@@ -440,11 +443,11 @@ export function checkMarket(world,m){
   if(!m||!Number.isInteger(m.x)||!Number.isInteger(m.z)||![2,4].includes(m.size)||!Number.isInteger(m.direction)||m.direction<0||m.direction>3)return {valid:false,message:'Tria una mida i una orientació vàlides.'};
   const spaces=businessSpaces(world);let elevation=null;
   for(const c of marketCells(m)){
-    if(Math.abs(c.x)>worldLimit(world)||Math.abs(c.z)>worldLimit(world))return {valid:false,message:'Tot el mercat ha de quedar dins la zona de construcció.'};
-    if((landmarkAt(world,c.x,c.z)||customAt(world,c.x,c.z))||townHallAt(world,c.x,c.z)||churchAt(world,c.x,c.z)||patioAt(world,c.x,c.z)||marketAt(world,c.x,c.z)||bridgeAt(world,c.x,c.z)||spaces.has(key(c.x,c.z)))return {valid:false,message:'Aquest espai està ocupat per una església, un pati, un mercat, un pont o un altre negoci.'};
+    if(Math.abs(c.x)>worldLimit(world)||Math.abs(c.z)>worldLimit(world))return {valid:false,obstacle:c,message:'Tot el mercat ha de quedar dins la zona de construcció.'};
+    if((landmarkAt(world,c.x,c.z)||customAt(world,c.x,c.z))||townHallAt(world,c.x,c.z)||churchAt(world,c.x,c.z)||patioAt(world,c.x,c.z)||marketAt(world,c.x,c.z)||bridgeAt(world,c.x,c.z)||spaces.has(key(c.x,c.z)))return {valid:false,obstacle:c,message:'Aquest espai està ocupat per una església, un pati, un mercat, un pont o un altre negoci.'};
     const t=world.tiles.find(t=>t.x===c.x&&t.z===c.z);
-    if(!t||!isFirmGround(t.kind))return {valid:false,message:'Prepara totes les cel·les amb terra ferma, carrer o plaça, sense cases ni arbres.'};
-    if(elevation!==null&&groundLevel(t)!==elevation)return {valid:false,message:'Totes les cel·les del mercat han d’estar a la mateixa alçada.'};
+    if(!t||!isFirmGround(t.kind))return {valid:false,obstacle:c,message:'Prepara totes les cel·les amb terra ferma, carrer o plaça, sense cases ni arbres.'};
+    if(elevation!==null&&groundLevel(t)!==elevation)return {valid:false,obstacle:c,message:'Totes les cel·les del mercat han d’estar a la mateixa alçada.'};
     elevation=groundLevel(t);
   }
   if((world.markets??[]).length>=CONFIG.limits.objectsPerCategory)return {valid:false,message:`Has arribat al màxim de ${CONFIG.limits.objectsPerCategory} mercats.`};
@@ -463,11 +466,11 @@ export function checkChurch(world,c){
   if(!c||!Number.isInteger(c.x)||!Number.isInteger(c.z)||!Number.isInteger(c.direction)||c.direction<0||c.direction>3)return {valid:false,message:'Tria una orientació vàlida per a l’entrada.'};
   const spaces=businessSpaces(world);let elevation=null;
   for(const p of churchCells(c)){
-    if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return {valid:false,message:'Les sis cel·les de l’església han de quedar dins la quadrícula.'};
-    if((landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z))||townHallAt(world,p.x,p.z)||churchAt(world,p.x,p.z)||marketAt(world,p.x,p.z)||patioAt(world,p.x,p.z)||bridgeAt(world,p.x,p.z)||spaces.has(key(p.x,p.z)))return {valid:false,message:'Aquest espai està ocupat per una construcció, un pati, un pont o una terrassa.'};
+    if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return {valid:false,obstacle:p,message:'Les sis cel·les de l’església han de quedar dins la quadrícula.'};
+    if((landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z))||townHallAt(world,p.x,p.z)||churchAt(world,p.x,p.z)||marketAt(world,p.x,p.z)||patioAt(world,p.x,p.z)||bridgeAt(world,p.x,p.z)||spaces.has(key(p.x,p.z)))return {valid:false,obstacle:p,message:'Aquest espai està ocupat per una construcció, un pati, un pont o una terrassa.'};
     const ground=world.tiles.find(t=>t.x===p.x&&t.z===p.z);
-    if(!ground||!isFirmGround(ground.kind))return {valid:false,message:'Prepara sis cel·les de terra ferma, carrer o plaça lliures (2 × 3).'};
-    if(elevation!==null&&elevation!==groundLevel(ground))return {valid:false,message:'Tot el terreny de l’església ha d’estar a la mateixa alçada.'};
+    if(!ground||!isFirmGround(ground.kind))return {valid:false,obstacle:p,message:'Prepara sis cel·les de terra ferma, carrer o plaça lliures (2 × 3).'};
+    if(elevation!==null&&elevation!==groundLevel(ground))return {valid:false,obstacle:p,message:'Tot el terreny de l’església ha d’estar a la mateixa alçada.'};
     elevation=groundLevel(ground);
   }
   if((world.churches??[]).length>=CONFIG.limits.objectsPerCategory)return {valid:false,message:`Has arribat al màxim de ${CONFIG.limits.objectsPerCategory} esglésies.`};
@@ -482,11 +485,11 @@ export function checkTownHall(world,h){
   if(!h||!Number.isInteger(h.x)||!Number.isInteger(h.z)||![2,4].includes(h.size)||!Number.isInteger(h.direction)||h.direction<0||h.direction>3)return {valid:false,message:'Tria una mida i una orientació vàlides per a l’ajuntament.'};
   const spaces=businessSpaces(world);let elevation=null;
   for(const p of townHallCells(h)){
-    if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return {valid:false,message:'Tot l’ajuntament ha de quedar dins la quadrícula.'};
-    if((landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z))||townHallAt(world,p.x,p.z)||churchAt(world,p.x,p.z)||marketAt(world,p.x,p.z)||patioAt(world,p.x,p.z)||bridgeAt(world,p.x,p.z)||spaces.has(key(p.x,p.z)))return {valid:false,message:'Aquest espai està ocupat per una construcció, un pati, un pont o una terrassa.'};
+    if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return {valid:false,obstacle:p,message:'Tot l’ajuntament ha de quedar dins la quadrícula.'};
+    if((landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z))||townHallAt(world,p.x,p.z)||churchAt(world,p.x,p.z)||marketAt(world,p.x,p.z)||patioAt(world,p.x,p.z)||bridgeAt(world,p.x,p.z)||spaces.has(key(p.x,p.z)))return {valid:false,obstacle:p,message:'Aquest espai està ocupat per una construcció, un pati, un pont o una terrassa.'};
     const ground=world.tiles.find(t=>t.x===p.x&&t.z===p.z);
-    if(!ground||!isFirmGround(ground.kind))return {valid:false,message:`Prepara ${h.size} cel·les de terra ferma, carrer o plaça lliures.`};
-    if(elevation!==null&&elevation!==groundLevel(ground))return {valid:false,message:'Tot el terreny de l’ajuntament ha d’estar a la mateixa alçada.'};
+    if(!ground||!isFirmGround(ground.kind))return {valid:false,obstacle:p,message:`Prepara ${h.size} cel·les de terra ferma, carrer o plaça lliures.`};
+    if(elevation!==null&&elevation!==groundLevel(ground))return {valid:false,obstacle:p,message:'Tot el terreny de l’ajuntament ha d’estar a la mateixa alçada.'};
     elevation=groundLevel(ground);
   }
   if((world.townHalls??[]).length>=CONFIG.limits.objectsPerCategory)return {valid:false,message:`Has arribat al màxim de ${CONFIG.limits.objectsPerCategory} ajuntaments.`};
@@ -498,11 +501,11 @@ export function checkCustomBuilding(world,b){
   if(!Number.isInteger(b.x)||!Number.isInteger(b.z)||!Number.isInteger(b.direction)||b.direction<0||b.direction>3)return {valid:false,message:'Tria una posició i una orientació vàlides.'};
   const spaces=businessSpaces(world);let elevation=null;
   for(const p of customCells(b)){
-    if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return {valid:false,message:'Tot l’edifici ha de quedar dins la quadrícula.'};
-    if((landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z))||townHallAt(world,p.x,p.z)||churchAt(world,p.x,p.z)||marketAt(world,p.x,p.z)||patioAt(world,p.x,p.z)||bridgeAt(world,p.x,p.z)||spaces.has(key(p.x,p.z)))return {valid:false,message:'Aquest espai està ocupat per una construcció, un pati, un pont o una terrassa.'};
+    if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return {valid:false,obstacle:p,message:'Tot l’edifici ha de quedar dins la quadrícula.'};
+    if((landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z))||townHallAt(world,p.x,p.z)||churchAt(world,p.x,p.z)||marketAt(world,p.x,p.z)||patioAt(world,p.x,p.z)||bridgeAt(world,p.x,p.z)||spaces.has(key(p.x,p.z)))return {valid:false,obstacle:p,message:'Aquest espai està ocupat per una construcció, un pati, un pont o una terrassa.'};
     const ground=world.tiles.find(t=>t.x===p.x&&t.z===p.z);
-    if(!ground||!isFirmGround(ground.kind))return {valid:false,message:'Prepara totes les cel·les amb terra ferma, carrer o plaça lliure.'};
-    if(elevation!==null&&elevation!==groundLevel(ground))return {valid:false,message:'L’edifici necessita terreny a la mateixa alçada.'};
+    if(!ground||!isFirmGround(ground.kind))return {valid:false,obstacle:p,message:'Prepara totes les cel·les amb terra ferma, carrer o plaça lliure.'};
+    if(elevation!==null&&elevation!==groundLevel(ground))return {valid:false,obstacle:p,message:'L’edifici necessita terreny a la mateixa alçada.'};
     elevation=groundLevel(ground);
   }
   if((world.customBuildings??[]).length>=CONFIG.limits.objectsPerCategory)return {valid:false,message:`Has arribat al màxim de ${CONFIG.limits.objectsPerCategory} edificis del jugador.`};
@@ -561,11 +564,11 @@ export function checkLandmark(world,l){
   if(!l||!Object.hasOwn(LANDMARK_TYPES,l.type)||!Number.isInteger(l.x)||!Number.isInteger(l.z)||!Number.isInteger(l.direction)||l.direction<0||l.direction>3||!LANDMARK_TYPES[l.type].sizes.includes(l.size))return {valid:false,message:'Tria una mida i una orientació vàlides.'};
   const spaces=businessSpaces(world);let elevation=null;
   for(const p of landmarkCells(l)){
-    if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return {valid:false,message:'Tot el conjunt ha de quedar dins la quadrícula.'};
-    if(landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z)||townHallAt(world,p.x,p.z)||churchAt(world,p.x,p.z)||marketAt(world,p.x,p.z)||patioAt(world,p.x,p.z)||bridgeAt(world,p.x,p.z)||spaces.has(key(p.x,p.z)))return {valid:false,message:'Aquest espai està ocupat per una construcció, un pati, un pont o una terrassa.'};
+    if(Math.abs(p.x)>worldLimit(world)||Math.abs(p.z)>worldLimit(world))return {valid:false,obstacle:p,message:'Tot el conjunt ha de quedar dins la quadrícula.'};
+    if(landmarkAt(world,p.x,p.z)||customAt(world,p.x,p.z)||townHallAt(world,p.x,p.z)||churchAt(world,p.x,p.z)||marketAt(world,p.x,p.z)||patioAt(world,p.x,p.z)||bridgeAt(world,p.x,p.z)||spaces.has(key(p.x,p.z)))return {valid:false,obstacle:p,message:'Aquest espai està ocupat per una construcció, un pati, un pont o una terrassa.'};
     const t=world.tiles.find(t=>t.x===p.x&&t.z===p.z);
-    if(!t||!isFirmGround(t.kind))return {valid:false,message:'Prepara terra ferma, carrer o plaça lliure, sense cases ni arbres.'};
-    if(elevation!==null&&elevation!==groundLevel(t))return {valid:false,message:'Totes les bases del conjunt han d’estar a la mateixa alçada.'};
+    if(!t||!isFirmGround(t.kind))return {valid:false,obstacle:p,message:'Prepara terra ferma, carrer o plaça lliure, sense cases ni arbres.'};
+    if(elevation!==null&&elevation!==groundLevel(t))return {valid:false,obstacle:p,message:'Totes les bases del conjunt han d’estar a la mateixa alçada.'};
     elevation=groundLevel(t);
   }
   if((world.landmarks??[]).length>=CONFIG.limits.objectsPerCategory)return {valid:false,message:`Has arribat al màxim de ${CONFIG.limits.objectsPerCategory} edificis i equipaments.`};
@@ -605,12 +608,12 @@ export function editWorld(world,x,z,tool,{railingMaterial='iron',railingSides=[2
   }
   if(Object.hasOwn(LANDMARK_TYPES,tool)){
     const l={type:tool,x,z,size:LANDMARK_TYPES[tool].sizes.length===1?LANDMARK_TYPES[tool].sizes[0]:tool==='hermitage'?hermitageSize:tool==='farmhouse'?farmhouseSize:tool==='castle'?castleSize:tool==='cemetery'?cemeterySize:tool==='playground'?playgroundSize:civicSize,direction:landmarkDirection},result=checkLandmark(world,l);
-    if(!result.valid)return {changed:false,message:result.message};
+    if(!result.valid)return {changed:false,obstacle:result.obstacle,message:result.message};
     (world.landmarks??=[]).push(l);return {changed:true,message:`${LANDMARK_TYPES[tool].name}: construcció acabada.`};
   }
   if(tool==='beachbar'){
     const result=checkBeachBar(world,x,z,{direction:beachBarDirection,name:beachBarName===undefined?(t?.beachBar?.name??''):beachBarName});
-    if(!result.valid)return {changed:false,message:result.message};
+    if(!result.valid)return {changed:false,obstacle:result.obstacle,message:result.message};
     if(JSON.stringify(t.beachBar)===JSON.stringify(result.data))return {changed:false,message:'La guingueta ja té aquest nom i aquesta orientació.'};
     const existing=!!t.beachBar;t.beachBar=result.data;return {changed:true,message:existing?'Guingueta actualitzada.':'Guingueta construïda a la platja.'};
   }
@@ -629,7 +632,7 @@ export function editWorld(world,x,z,tool,{railingMaterial='iron',railingSides=[2
   }
   if(tool==='custom'){
     const b={x,z,direction:customDirection,design:customDesign},result=checkCustomBuilding(world,b);
-    if(!result.valid)return {changed:false,message:result.message};
+    if(!result.valid)return {changed:false,obstacle:result.obstacle,message:result.message};
     world.customBuildings.push({...b,design:validateDesign(customDesign)});return {changed:true,message:'Edifici del jugador col·locat.'};
   }
   const townHall=townHallAt(world,x,z);
@@ -639,7 +642,7 @@ export function editWorld(world,x,z,tool,{railingMaterial='iron',railingSides=[2
   }
   if(tool==='townhall'){
     const h={x,z,size:townHallSize,direction:townHallDirection},result=checkTownHall(world,h);
-    if(!result.valid)return {changed:false,message:result.message};
+    if(!result.valid)return {changed:false,obstacle:result.obstacle,message:result.message};
     world.townHalls.push(h);return {changed:true,message:'Ajuntament de dues plantes construït, amb balcó i senyera.'};
   }
   const church=churchAt(world,x,z);
@@ -649,20 +652,20 @@ export function editWorld(world,x,z,tool,{railingMaterial='iron',railingSides=[2
   }
   if(tool==='church'){
     const c={x,z,direction:churchDirection},result=checkChurch(world,c);
-    if(!result.valid)return {changed:false,message:result.message};
+    if(!result.valid)return {changed:false,obstacle:result.obstacle,message:result.message};
     world.churches.push(c);return {changed:true,message:'Església amb campanar construïda.'};
   }
   const patioOwner=patioAt(world,x,z);
   if(patioOwner){
     if(tool==='erase'){
-      delete patioOwner.appearance;delete patioOwner.floorColors;patioOwner.kind='land';patioOwner.floors=0;patioOwner.levels=[];patioOwner.business=null;delete patioOwner.patio;
+      delete patioOwner.appearance;delete patioOwner.floorColors;delete patioOwner.upperBusinesses;patioOwner.kind='land';patioOwner.floors=0;patioOwner.levels=[];patioOwner.business=null;delete patioOwner.patio;
       return {changed:true,message:'Casa i pati retirats. El terreny es conserva.'};
     }
     return {changed:false,message:'Aquesta cel·la és un pati. Clica la casa per editar-la; Esborra sobre el pati retira el conjunt.'};
   }
   if(tool==='patio-house'){
     const result=checkPatioHouse(world,x,z,{patioPosition,patioDirection,patioFloors});
-    if(!result.valid)return {changed:false,message:result.message};
+    if(!result.valid)return {changed:false,obstacle:result.obstacle,message:result.message};
     if(t?.business||t?.upperBusinesses?.length)return {changed:false,message:'Retira primer el negoci per canviar la distribució de la casa i el pati.'};
     const patio={position:patioPosition,direction:patioDirection},p=patioCell({x,z,patio});
     let ground=world.tiles.find(c=>c.x===p.x&&c.z===p.z);
@@ -680,7 +683,7 @@ export function editWorld(world,x,z,tool,{railingMaterial='iron',railingSides=[2
   }
   if(tool==='market'){
     const m={x,z,size:marketSize,direction:marketDirection},result=checkMarket(world,m);
-    if(!result.valid)return {changed:false,message:result.message};
+    if(!result.valid)return {changed:false,obstacle:result.obstacle,message:result.message};
     world.markets.push(m);return {changed:true,message:`Mercat de ${marketSize} cel·les construït.`};
   }
   if(tool==='paint-floor')return paintFloor(t,level,color);

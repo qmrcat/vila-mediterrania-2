@@ -1,3 +1,7 @@
+import {setupView} from './photography.js';
+import {initCatalogue} from './catalogue.js';
+import {cellId,footprints} from './neighbourhood.js';
+import {patioCell,businessSpaces} from './model.js';
 import {carrerDelMar} from './carrer.js';
 import {classicSave,readVillage,copyLibrary,hasLibrary} from './saves.js';
 import {groupBuildings} from './building-categories.js';
@@ -128,10 +132,14 @@ for(const el of $$('[data-icon]'))el.innerHTML=`<svg viewBox="0 0 24 24" aria-hi
 function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').classList.add('visible');toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3300);}
 function failure(message){$('#loading').hidden=true;$('#failure').hidden=false;$('#failure-message').textContent=message;}
 function persist(){
-  try{localStorage.setItem(slot,JSON.stringify(world));$('#save-status').textContent='Vila desada en aquest navegador.';return true;}
+  try{
+    const snapshot=JSON.stringify(world);
+    validateWorld(world);
+    localStorage.setItem(slot,snapshot);$('#save-status').textContent='Vila desada en aquest navegador.';return true;}
   catch{$('#save-status').textContent='No s’ha pogut desar al navegador. Exporta una còpia .json per conservar la vila.';toast('No s’ha pogut desar. Utilitza «Desa una còpia».');return false;}
 }
 function refresh(save=true){
+  clearPreview();
   elementInspector.close();
   cancelBridge();
   scene.update(world);
@@ -253,12 +261,9 @@ function applyEdit(cell,erase=false){
     toast(result.message);if(result.changed){history.push(before);refresh();}return;
   }
   if(erase&&bridgeStart){cancelBridge();toast('Pont cancel·lat.');return;}
-  const before=structuredClone(world);const roofOnly=tool==='house'&&roof!=='flat'&&$('#roof-direction-only').checked;
-  const selectedTool=tool==='house'&&$('#house-action').value==='business'?'business':tool==='house'&&$('#house-action').value==='paint'?'paint-floor':roofOnly?'roof-direction':patioMode()?'patio-house':tool==='pine'?treeSpecies:tool==='land'?terrainType:tool;
-  if(!erase&&selectedTool==='custom'&&!selectedDesign()){toast('Tria un disseny del navegador o de la biblioteca compartida.');return;}
-  const result=editWorld(world,cell.x,cell.z,erase?'erase':selectedTool,{...terrainRailingOptions(),hermitageSize:Number($('#hermitage-size').value),farmhouseSize:Number($('#farmhouse-size').value),stairRailing:$('#stairs-railing').value,buildingName:$('#building-sign-name').value,castleSize:Number($('#castle-size').value),cemeterySize:Number($('#cemetery-size').value),civicSize:Number($('#civic-size').value),landmarkDirection:landmarkOptions().direction,playgroundSize:Number($('#playground-size').value),slopeDirection:$('#slope-direction').value==='flat'?null:Number($('#slope-direction').value),slopeFinish:$('#slope-finish').value,...patioOptions(),customDesign:selectedDesign(),customDirection:Number($('#custom-direction').value),color,roof,roofDirection,beachBarDirection:Number($('#beachbar-direction').value),beachBarName:$('#beachbar-name').value,level:!erase&&selectedTool==='paint-floor'&&$('#paint-floor').value!=='pointed'?Number($('#paint-floor').value):cell.level??null,businessFloor:Number($('#business-floor').value),businessType:$('#business-type').value,businessName:$('#business-name').value,businessDirection:Number($('#business-direction').value),businessTerrace:$('#business-terrace').checked,townHallSize:Number($('#townhall-size').value),townHallDirection:Number($('#townhall-direction').value),churchDirection:Number($('#church-direction').value),marketSize:Number($('#market-size').value),marketDirection:Number($('#market-direction').value)});
+  const next=structuredClone(world),result=place(next,cell,erase);
   if(result.message)toast(result.message);
-  if(result.changed){history.push(before);refresh();scene.setCursor(cell.x,cell.z,erase||tool==='erase',cell.level);keyboardCell={...scene.hovered};}
+  if(result.changed){history.push(world);world=next;refresh();scene.setCursor(cell.x,cell.z,erase||tool==='erase',cell.level);keyboardCell={...scene.hovered};}
 }
 function resetClone(){
   cloneStart=null;cloneClipboard=null;cloneStyle=null;scene?.setClonePreview(null);
@@ -292,6 +297,7 @@ function applyClone(p){
   }catch(error){toast(error.message);}
 }
 function selectTool(next){
+  clearPreview();
   elementInspector.close();
   resetClone();
   scene?.endTerrainStroke();
@@ -422,11 +428,15 @@ async function init(){
   scene=new VillageScene($('#world'),{onClick:applyEdit,onInspect:point=>{if(tool==='navigate')elementInspector.open(world,point);},
     onTerrainStrokeStart:()=>{
       if(tool!=='land'||$$('dialog').some(d=>d.open))return false;
-      terrainStroke=new TerrainStroke(world,terrainType,{...terrainRailingOptions(),color,roof,slopeDirection:$('#slope-direction').value==='flat'?null:Number($('#slope-direction').value),slopeFinish:$('#slope-finish').value},history);
-      return true;
+      terrainStroke=startBrush();clearPreview();return true;
     },
-    onTerrainStrokeMove:p=>{if(terrainStroke?.visit(p))refresh();},
-    onTerrainStrokeEnd:()=>{terrainStroke=null;},
+    onTerrainStrokeMove:p=>{if(terrainStroke?.visit(p))showStroke(terrainStroke);},
+    onTerrainStrokeEnd:commit=>{
+      const stroke=terrainStroke;terrainStroke=null;clearPreview();
+      if(!commit||!stroke)return;
+      if(stroke.changed.size){world=stroke.commit(world,history);refresh();}
+      else if(stroke.message)toast(stroke.message);
+    },
     onHover:p=>{keyboardCell=p;previewClone(p);previewBridge(p);previewMarket(p);previewPatio(p);previewChurch(p);previewTownHall(p);previewCustom(p);previewBeachBar(p);previewLandmark(p);},onError:failure,onCameraChange:({theta,phi})=>updateCompass($('#compass'),theta,phi)});
   const animalMotionKey='vila-mediterrania-2:animal-motion',animalMotionButton=$('#animal-motion-toggle');
   const setAnimalMotion=enabled=>{
@@ -506,8 +516,13 @@ async function init(){
     try{if(file.size>8_000_000)throw new Error('El fitxer és massa gran (màxim 8 MB).');const loaded=readVillage(await file.text());history.push(world);world=loaded;refresh();scene.home();toast('Vila recuperada. Ja pots continuar construint.');}
     catch(error){toast(error instanceof SyntaxError?'El fitxer no conté un JSON vàlid.':error.message);}finally{e.target.value='';}
   });
-  $('#photo').addEventListener('click',async()=>{closeMenu();try{download(await scene.photograph(),'vila-mediterrania.png');toast('Fotografia preparada.');}catch(error){toast(error.message);}});
+  setupView(scene,download,toast,closeMenu);
+  initCatalogue(BUILDING_GROUPS,selectTool);
   setupVisits();
+  scene.preview=preview;
+  $('#brush').onchange=e=>{scene.brush=e.target.checked;clearPreview();};
+  $('#construction-palette').addEventListener('change',()=>{clearPreview();if(scene.cursor.visible)preview(scene.hovered);});
+  $('#construction-palette').addEventListener('click',e=>{if(e.target.closest('.swatch'))clearPreview();});
   $('#new-village').addEventListener('click',()=>{$('#new-grid-size').value=String(world.gridSize);openDialog('#new-dialog');});
   $('#expand-grid').addEventListener('click',()=>{
     const choices=GRID_SIZES.filter(size=>size>world.gridSize);if(!choices.length)return;
@@ -518,9 +533,10 @@ async function init(){
     const before=structuredClone(world),result=expandWorld(world,Number($('#expand-grid-size').value));
     if(result.changed){history.push(before);refresh();$('#expand-grid-dialog').close();}toast(result.message);
   });
-  for(const b of $$('[data-preset]'))b.addEventListener('click',()=>{history.push(world);world=createWorld(world.region,b.dataset.preset,Number($('#new-grid-size').value));refresh();scene.home({wholeGrid:b.dataset.preset==='coast80'});$('#new-dialog').close();toast(b.dataset.preset==='coast80'?'Costa creada: terra a l’oest i mar a l’est.':'Un nou racó de mar per imaginar.');});
+  for(const b of $$('[data-preset]'))b.addEventListener('click',()=>{history.push(world);world=b.dataset.preset==='cove'?carrerDelMar(world.region,true,Number($('#new-grid-size').value)):createWorld(world.region,b.dataset.preset,Number($('#new-grid-size').value));refresh();scene.home({wholeGrid:b.dataset.preset==='coast80'});$('#new-dialog').close();toast(b.dataset.preset==='coast80'?'Costa creada: terra a l’oest i mar a l’est.':'Un nou racó de mar per imaginar.');});
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){resetClone();cancelBridge();closeMenu();return;}
+    if(scene.photoMode)return;
+    if(e.key==='Escape'){clearPreview();resetClone();cancelBridge();closeMenu();return;}
     if(['Enter',' '].includes(e.key)&&e.target.closest('button,a'))return;
     if($$('dialog').some(d=>d.open)||e.target.matches('input,select,textarea'))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return;}
@@ -550,7 +566,14 @@ async function init(){
         toast(`Pis ${level+1} de ${t.floors}${t.levels[level]?'':' · buit amb suports'}`);
       }
     }
-    if(e.key==='Enter'||e.key===' '){e.preventDefault();applyEdit(keyboardCell);}
+    if(e.key.startsWith('Arrow')||e.key.startsWith('Page'))preview(keyboardCell);
+    if(e.key==='Enter'||e.key===' '){
+      e.preventDefault();
+      if(tool==='land'&&scene.brush){
+        const stroke=startBrush();stroke.visit(keyboardCell);
+        if(stroke.changed.size){world=stroke.commit(world,history);refresh();}
+      }else applyEdit(keyboardCell);
+    }
     if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();applyEdit(keyboardCell,true);}
   });
   window.addEventListener('pagehide',()=>scene.dispose(),{once:true});
@@ -599,4 +622,63 @@ function setupVisits(){
       refreshDesigns();closeMenu();toast(count?'Col·leccions copiades: '+count:'No hi ha col·leccions noves. Les existents es conserven.');
     }catch(error){toast(error.message);}
   };
+}
+
+function place(target,cell,erase=false){
+  const roofOnly=tool==='house'&&roof!=='flat'&&$('#roof-direction-only').checked;
+  const selectedTool=tool==='house'&&$('#house-action').value==='business'?'business':tool==='house'&&$('#house-action').value==='paint'?'paint-floor':roofOnly?'roof-direction':patioMode()?'patio-house':tool==='pine'?treeSpecies:tool==='land'?terrainType:tool;
+  if(!erase&&selectedTool==='custom'&&!selectedDesign()){return {changed:false,message:'Tria un disseny del navegador o de la biblioteca compartida.'};}
+  return editWorld(target,cell.x,cell.z,erase?'erase':selectedTool,{...terrainRailingOptions(),hermitageSize:Number($('#hermitage-size').value),farmhouseSize:Number($('#farmhouse-size').value),stairRailing:$('#stairs-railing').value,buildingName:$('#building-sign-name').value,castleSize:Number($('#castle-size').value),cemeterySize:Number($('#cemetery-size').value),civicSize:Number($('#civic-size').value),landmarkDirection:landmarkOptions().direction,playgroundSize:Number($('#playground-size').value),slopeDirection:$('#slope-direction').value==='flat'?null:Number($('#slope-direction').value),slopeFinish:$('#slope-finish').value,...patioOptions(),customDesign:selectedDesign(),customDirection:Number($('#custom-direction').value),color,roof,roofDirection,beachBarDirection:Number($('#beachbar-direction').value),beachBarName:$('#beachbar-name').value,level:!erase&&selectedTool==='paint-floor'&&$('#paint-floor').value!=='pointed'?Number($('#paint-floor').value):cell.level??null,businessFloor:Number($('#business-floor').value),businessType:$('#business-type').value,businessName:$('#business-name').value,businessDirection:Number($('#business-direction').value),businessTerrace:$('#business-terrace').checked,townHallSize:Number($('#townhall-size').value),townHallDirection:Number($('#townhall-direction').value),churchDirection:Number($('#church-direction').value),marketSize:Number($('#market-size').value),marketDirection:Number($('#market-direction').value)});
+}
+function clearPreview(){
+  scene?.clearGhost();
+}
+function preview(cell){
+  if(!cell||scene.photoMode||terrainStroke||tool==='navigate'||tool==='erase')return;
+  const id=[cell.x,cell.z,cell.level,tool].join('/');
+  if(scene.previewId===id)return;
+  clearPreview();
+  let next=structuredClone(world),result,points=[cell];
+  try{
+    if(tool==='bridge'){
+      if(!bridgeStart)return;
+      result=addBridge(next,bridgeStart,cell,$('#bridge-type').value);
+    }else if(tool==='clone'){
+      if(!cloneClipboard&&!cloneStyle)return;
+      result=cloneStyle?pasteAppearance(next,cloneStyle,cell):pasteClone(next,cloneClipboard,cell);
+      if(result.changed){
+        next=result.world;
+        points=next.tiles.filter(p=>p.x>=cell.x&&p.x<cell.x+(cloneClipboard?.width??1)&&p.z>=cell.z&&p.z<cell.z+(cloneClipboard?.depth??1));
+      }
+    }else if(tool==='land'&&scene.brush){
+      const brush=startBrush();brush.visit(cell);
+      showStroke(brush);scene.previewId=id;return;
+    }else{
+      result=place(next,cell);
+    }
+    if(!result.changed){
+      if(result.message)scene.showGhost(world,new Set([cellId(result.obstacle??cell)]),result.message,result.obstacle);
+    }else{
+      for(const [name,getCells] of Object.entries(footprints)){
+        if(next[name].length>world[name].length)points.push(...getCells(next[name].at(-1)));
+      }
+      const tile=next.tiles.find(t=>t.x===cell.x&&t.z===cell.z);
+      if(tile?.patio)points.push(patioCell(tile));
+      const custom=customAt(next,cell.x,cell.z);
+      if(custom)points.push(...customCells(custom));
+      for(const [id,owner] of businessSpaces(next))if(owner.x===cell.x&&owner.z===cell.z){
+        const [x,z]=id.split(',').map(Number);points.push({x,z});
+      }
+      scene.showGhost(next,new Set(points.map(cellId)));
+    }
+    scene.previewId=id;
+  }catch(error){clearPreview();toast(error.message);}
+}
+function startBrush(){
+  return new TerrainStroke(world,terrainType,{...terrainRailingOptions(),color,roof,
+    slopeDirection:$('#slope-direction').value==='flat'?null:Number($('#slope-direction').value),
+    slopeFinish:$('#slope-finish').value},Number($('#brush-size').value));
+}
+function showStroke(brush){
+  scene.showGhost(brush.world,brush.changed);
 }

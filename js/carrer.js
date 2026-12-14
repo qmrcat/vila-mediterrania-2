@@ -1,8 +1,8 @@
 import {createWorld,validateWorld,editWorld,MAX_FLOORS,MAX_TERRAIN_LEVEL} from './model.js';
 
 // De dalt a baix, cada fila acaba a l’altura on comença la següent.
-export function carrerDelMar(region='brava'){
-  const world=createWorld(region,'empty');
+export function carrerDelMar(region='brava',bare=false,size){
+  const world=createWorld(region,'empty',size);
   const shore=[[-3,2],[-4,3],[-5,4],[-5,5],[-5,5],[-5,4],[-5,3],[-4,2],[-4,1],[-3,0]];
   for(let row=0;row<shore.length;row++){
     const z=row-5,[left,right]=shore[row];
@@ -16,6 +16,15 @@ export function carrerDelMar(region='brava'){
         ...(x===0&&z>=2-high&&z<=1?{slopeDirection:2}:{})});
     }
   }
+  if(bare){
+    for(const t of world.tiles)if(['plaza','cobble'].includes(t.kind))t.kind='land';
+    return validateWorld(world);
+  }
+  // Tres portes a la part alta de les rampes i una botiga a peu de plaça.
+  for(const t of world.tiles)if(t.x===-1){
+    if(t.z>=-1&&t.z<=1)t.elevation=Math.min(MAX_TERRAIN_LEVEL,t.elevation+1);
+    if(t.z===-2&&MAX_TERRAIN_LEVEL>=3)t.elevation=1;
+  }
   const put=(x,z,type,options={})=>editWorld(world,x,z,type,options);
   for(const [x,z] of [[-3,-4],[2,-4],[-4,-1],[4,-2],[-3,3]])put(x,z,'pine');
   put(1,-3,'plane');
@@ -26,6 +35,7 @@ export function carrerDelMar(region='brava'){
   ]){
     for(let i=0;i<Math.min(floors,MAX_FLOORS);i++)put(x,z,'house',{color,roof,roofDirection:z===-4?1:0});
   }
+  if(MAX_FLOORS>=3&&MAX_TERRAIN_LEVEL>=3)put(-1,-2,'business',{businessFloor:1,businessDirection:1,businessType:'bakery',businessTerrace:false,businessName:'El Forn'});
   put(0,2,'cobble');put(-1,2,'plaza');
   put(-2,2,'business',{businessDirection:1,businessTerrace:true,businessType:'bar',businessName:'Mar i Cel'});
   for(let z=2;z<=5;z++)put(-3,z,'cobble');

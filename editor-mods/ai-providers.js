@@ -136,7 +136,7 @@ export async function callModel({
     }
     response = await fetch(definition.endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal });
   } else {
-    response = await fetch('/api/ai', {
+    response = await fetch('../api/ai', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ provider, body }), signal,
     });

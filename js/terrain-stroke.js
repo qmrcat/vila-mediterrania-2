@@ -14,23 +14,29 @@ function* lineCells(a,b){
 }
 
 export class TerrainStroke{
-  constructor(world,kind,options,history){
-    this.world=world;this.kind=kind;this.options=structuredClone(options);
-    this.history=history;this.before=structuredClone(world);this.recorded=false;
-    this.visited=new Set();this.previous=null;
+  constructor(world,kind,options,width=1){
+    this.world=structuredClone(world);this.kind=kind;this.options=structuredClone(options);
+    this.radius=[1,3,5].includes(width)?(width-1)/2:0;
+    this.visited=new Set();this.changed=new Set();this.previous=null;
   }
   visit(point){
     const limit=worldLimit(this.world);
-    if(!point||!Number.isInteger(point.x)||!Number.isInteger(point.z)||Math.abs(point.x)>limit||Math.abs(point.z)>limit){this.previous=null;return false;}
-    let changed=false;
-    for(const cell of lineCells(this.previous??point,point)){
-      const id=key(cell.x,cell.z);if(this.visited.has(id))continue;
-      this.visited.add(id);
-      if(editWorld(this.world,cell.x,cell.z,this.kind,this.options).changed){
-        if(!this.recorded){this.history.push(this.before);this.recorded=true;this.before=null;}
-        changed=true;
+    if(!point){this.previous=null;return false;}
+    const size=this.changed.size;
+    for(const p of lineCells(this.previous??point,point)){
+      for(let dx=-this.radius;dx<=this.radius;dx++)for(let dz=-this.radius;dz<=this.radius;dz++){
+        const x=p.x+dx,z=p.z+dz,id=key(x,z);
+        if(Math.abs(x)>limit||Math.abs(z)>limit||this.visited.has(id))continue;
+        this.visited.add(id);
+        const result=editWorld(this.world,x,z,this.kind,this.options);
+        if(result.changed)this.changed.add(id);
+        else if(result.message)this.message=result.message;
       }
     }
-    this.previous={x:point.x,z:point.z};return changed;
+    this.previous={x:point.x,z:point.z};return size!==this.changed.size;
+  }
+  commit(original,history){
+    if(!this.changed.size)return original;
+    history.push(original);return this.world;
   }
 }

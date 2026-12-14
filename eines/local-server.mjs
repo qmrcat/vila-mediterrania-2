@@ -40,7 +40,7 @@ export function localHandler(directory){
         const body=Buffer.from(JSON.stringify(await musicFiles(folder)));
         res.writeHead(200,{'Content-Type':types['.json'],'Content-Length':body.length,'Cache-Control':'no-store'});res.end(req.method==='HEAD'?undefined:body);return;
       }
-      const file=await realpath(resolve(root,'.'+(pathname==='/'?'/index.html':pathname)));
+      const file=await realpath(resolve(root,'.'+(pathname.endsWith('/')?pathname+'index.html':pathname)));
       if(!file.startsWith(root+sep)){res.writeHead(403);res.end();return;}
       const info=await stat(file);if(!info.isFile()){res.writeHead(404);res.end();return;}
       const headers={'Content-Type':types[extname(file).toLowerCase()]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Accept-Ranges':'bytes'};

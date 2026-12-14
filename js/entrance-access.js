@@ -12,7 +12,7 @@ export function createEntranceSupport(world){
     const [dx,dz]=DIRECTIONS[d],x=house.x+dx,z=house.z+dz,next=tiles.get(key(x,z));
     const bridge=bridgeAt(world,x,z);
     if(landmarkAt(world,x,z)||marketAt(world,x,z)||churchAt(world,x,z)||townHallAt(world,x,z)||customAt(world,x,z))return false;
-    if(next?.kind==='house'||next?.terrainRailing?.sides?.includes((d+2)%4))return false;
+    if(house.terrainRailing?.sides.includes(d)||next?.kind==='house'||next?.terrainRailing?.sides?.includes((d+2)%4))return false;
     return [u-width/2,u,u+width/2].every(offset=>{
       const px=house.x+dx*.5+dz*offset/1.3,pz=house.z+dz*.5-dx*offset/1.3;
       let height=-Infinity;
@@ -47,6 +47,7 @@ export function createEntranceSteps(world){
   }
   return (house,d,u=0,width=.46)=>{
     const [vx,vz]=DIRECTIONS[d],road=tiles.get(key(house.x+vx,house.z+vz));
+    if(house.terrainRailing?.sides.includes(d)||road?.terrainRailing?.sides.includes((d+2)%4))return null;
     if(!hasSlope(house)&&!hasSlope(road))return null;
     const id=`${house.x},${house.z},${d},${u},${width}`;
     if(cache.has(id))return cache.get(id);
