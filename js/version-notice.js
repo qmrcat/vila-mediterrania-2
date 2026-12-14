@@ -3,7 +3,7 @@ export function initVersionNotice({currentVersion,beforeReload,root=document,hos
   const $=id=>root.querySelector('#'+id),notice=$('update-notice'),message=$('update-message'),menu=$('update-menu');
   let latest=currentVersion,dismissed=0,busy=false,lastCheck=-Infinity,disposed=false;
   const show=()=>{
-    message.textContent='Hi ha una versió nova del joc. Actualitza la pàgina per carregar les novetats. La vila es desarà abans de continuar.';
+    message.textContent='Hi ha una versió nova de Vila Mediterrània 2.0. Actualitza la pàgina per carregar les novetats. La vila es desarà abans de continuar.';
     notice.hidden=false;
   };
   const check=async()=>{

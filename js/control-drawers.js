@@ -3,7 +3,7 @@ export function initControlDrawers(root=document,storage){
   const $=id=>root.querySelector('#'+id),game=$('game'),combined=$('interface-toggle');
   const mobile=globalThis.matchMedia('(max-width:740px), (pointer:coarse) and (max-height:500px)').matches;
   let state={palette:!mobile,tools:true};
-  try{storage??=globalThis.localStorage;const saved=JSON.parse(storage.getItem('vila-mediterrania:control-drawers'));for(const name of ['palette','tools'])if(typeof saved?.[name]==='boolean')state[name]=saved[name];}catch{}
+  try{storage??=globalThis.localStorage;const saved=JSON.parse(storage.getItem('vila-mediterrania-2:control-drawers'));for(const name of ['palette','tools'])if(typeof saved?.[name]==='boolean')state[name]=saved[name];}catch{}
   const panels={palette:$('construction-palette'),tools:$('construction-tools')};
   const update=()=>{
     for(const name of ['palette','tools']){
@@ -15,13 +15,13 @@ export function initControlDrawers(root=document,storage){
     const all=state.palette&&state.tools,label=all?'Amaga la paleta i la barra d’eines':'Mostra la paleta i la barra d’eines';
     combined.setAttribute('aria-pressed',String(all));combined.setAttribute('aria-label',label);combined.title=label;
   };
-  const set=(name,visible)=>{
+  const set=(name,visible,remember=true)=>{
     const moveFocus=!visible&&panels[name].contains(root.activeElement);
     const openingFocus=visible&&root.activeElement===$(name+'-show');
     state[name]=visible;update();
     if(moveFocus)$(name+'-show').focus({preventScroll:true});
     if(openingFocus)$(name+'-hide').focus({preventScroll:true});
-    try{storage.setItem('vila-mediterrania:control-drawers',JSON.stringify(state));}catch{}
+    if(remember)try{storage.setItem('vila-mediterrania-2:control-drawers',JSON.stringify(state));}catch{}
   };
   for(const name of ['palette','tools'])for(const opening of [false,true]){
     const button=$(name+(opening?'-show':'-hide'));let start=null,ignoreClickUntil=0;

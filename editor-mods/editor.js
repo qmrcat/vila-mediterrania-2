@@ -141,7 +141,7 @@ async function probeGame() {
 }
 
 // ——— on estàvem ———
-const LAST_MOD_KEY = 'vila-mediterrania-last-mod-1';
+const LAST_MOD_KEY = 'vila-mediterrania-2:last-mod-1';
 
 const lastModId = () => {
   try { return localStorage.getItem(LAST_MOD_KEY) ?? ''; }
@@ -155,7 +155,7 @@ const rememberMod = id => {
 };
 
 // ——— desat automàtic ———
-const AUTO_SAVE_KEY = 'vila-mediterrania-autosave-1';
+const AUTO_SAVE_KEY = 'vila-mediterrania-2:autosave-1';
 const AUTO_SAVE_WAIT = 1500;
 
 let autoSaveOn = false, autoSaveTimer = 0;
@@ -1336,7 +1336,7 @@ function pasteSize() {
 
 // ——— porta-retalls ———
 
-const CLIPBOARD_KEY = 'vila-mediterrania-clipboard-1';
+const CLIPBOARD_KEY = 'vila-mediterrania-2:clipboard-1';
 let clipboard = [];
 
 /**
@@ -2031,7 +2031,7 @@ function bindLibrary() {
 
 // ——— seccions plegables ———
 
-const FOLD_STORE = 'vila-mediterrania-folds-1';
+const FOLD_STORE = 'vila-mediterrania-2:folds-1';
 
 /**
  * Converteix la capçalera de cada secció en un botó que la plega. Es fa des

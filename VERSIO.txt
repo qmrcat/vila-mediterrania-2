@@ -1,4 +1,2 @@
-Vila Mediterrània — versió 100
-Música aleatòria per defecte; versions dels fitxers automàtiques amb actualitza-versio.mjs.
-Inclou totes les funcions de la versió 99.
-API dels mods 1; format de vila 66; dissenys de l’editor 4.
+Vila Mediterrània 2.0 — versió 201
+Carrer del Mar · format de vila 66 · API de mods 1 · dissenys 4.

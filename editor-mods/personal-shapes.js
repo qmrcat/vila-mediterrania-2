@@ -9,7 +9,7 @@
 import { num } from './format.js';
 import { booleanGeometry } from '../js/solid-geometry.js';
 
-export const SHAPES_KEY = 'vila-mediterrania-shapes-1';
+export const SHAPES_KEY = 'vila-mediterrania-2:shapes-1';
 export const SHAPE_ID_PATTERN = /^[a-z][A-Za-z0-9]{1,39}$/;
 
 /** Un camp de llista: es desa com el número de l'opció triada. */

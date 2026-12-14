@@ -1,3 +1,5 @@
+import {carrerDelMar} from './carrer.js';
+import {classicSave,readVillage,copyLibrary,hasLibrary} from './saves.js';
 import {groupBuildings} from './building-categories.js';
 import {createElementInspector} from './element-inspector.js';
 import {MENU_RULES,initPersonalMenus} from './personal-menus.js';
@@ -19,7 +21,7 @@ import {createWorld,validateWorld,editWorld,History,COLORS,worldLimit,expandWorl
 
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
-const STORAGE_KEY='vila-mediterrania:v66';
+const STORAGE_KEY='vila-mediterrania-2:v66';
 // New landmark types join the building selector without widening the toolbar.
 const BUILDING_TOOLS=new Map([
   ['beachbar','Guingueta'],['market','Mercat'],['church','Església'],['townhall','Ajuntament'],
@@ -39,13 +41,13 @@ function syncBuildingPicker(type){
   select.value=type;lastBuildingByCategory.set(group.id,type);
 }
 const MONUMENT_TOOLS=new Map(Object.entries(LANDMARK_TYPES).filter(([,definition])=>definition.category==='monument').map(([id,definition])=>[id,definition.name]));
-const LEGACY_STORAGE_KEYS=['vila-mediterrania:v65','vila-mediterrania:v64','vila-mediterrania:v63','vila-mediterrania:v62','vila-mediterrania:v61','vila-mediterrania:v60','vila-mediterrania:v59','vila-mediterrania:v58','vila-mediterrania:v57','vila-mediterrania:v56','vila-mediterrania:v55','vila-mediterrania:v54','vila-mediterrania:v53','vila-mediterrania:v52','vila-mediterrania:v51','vila-mediterrania:v50','vila-mediterrania:v49','vila-mediterrania:v48','vila-mediterrania:v47','vila-mediterrania:v46','vila-mediterrania:v45','vila-mediterrania:v44','vila-mediterrania:v43','vila-mediterrania:v42','vila-mediterrania:v41','vila-mediterrania:v40','vila-mediterrania:v39','vila-mediterrania:v38','vila-mediterrania:v37','vila-mediterrania:v36','vila-mediterrania:v35','vila-mediterrania:v34','vila-mediterrania:v33','vila-mediterrania:v32','vila-mediterrania:v31','vila-mediterrania:v30','vila-mediterrania:v29','vila-mediterrania:v28','vila-mediterrania:v27','vila-mediterrania:v26','vila-mediterrania:v25','vila-mediterrania:v24','vila-mediterrania:v23','vila-mediterrania:v22','vila-mediterrania:v21','vila-mediterrania:v20','vila-mediterrania:v19','vila-mediterrania:v18','vila-mediterrania:v17','vila-mediterrania:v16','vila-mediterrania:v15','vila-mediterrania:v14','vila-mediterrania:v13','vila-mediterrania:v12','vila-mediterrania:v11','vila-mediterrania:v10','vila-mediterrania:v9','vila-mediterrania:v8','vila-mediterrania:v7','vila-mediterrania:v6','vila-mediterrania:v5','vila-mediterrania:v4','vila-mediterrania:v3','vila-mediterrania:v2','vila-mediterrania:v1'];
+let slot=STORAGE_KEY, active=null;
 let bridgeStart=null,designs=[];
 let sharedDesigns=[],sharedLoaded=false,sharedLoading=false;
 let terrainStroke=null,controlDrawers;
 let cloneStart=null,cloneClipboard=null,cloneStyle=null;
 let world,scene,tool='house',treeSpecies='pine',terrainType='land',color=0,roof='tile',roofDirection=0,keyboardCell={x:0,z:0},toastTimer;
-const history=new History();
+let history=new History();
 const elementInspector=createElementInspector($('#element-dialog'),{allowJsonCopy:CONFIG.inspection?.allowJsonCopy===true});
 for(const id of ['terrain-type','slope-finish']){
   const group=document.createElement('optgroup');group.label='Terrenys agrícoles';
@@ -126,7 +128,7 @@ for(const el of $$('[data-icon]'))el.innerHTML=`<svg viewBox="0 0 24 24" aria-hi
 function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').classList.add('visible');toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3300);}
 function failure(message){$('#loading').hidden=true;$('#failure').hidden=false;$('#failure-message').textContent=message;}
 function persist(){
-  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(world));$('#save-status').textContent='Vila desada en aquest navegador.';return true;}
+  try{localStorage.setItem(slot,JSON.stringify(world));$('#save-status').textContent='Vila desada en aquest navegador.';return true;}
   catch{$('#save-status').textContent='No s’ha pogut desar al navegador. Exporta una còpia .json per conservar la vila.';toast('No s’ha pogut desar. Utilitza «Desa una còpia».');return false;}
 }
 function refresh(save=true){
@@ -406,12 +408,12 @@ async function init(){
   });
   $('#building-type').addEventListener('change',e=>selectTool(e.target.value));
   let storageWarning='',stored=null;
-  try{stored=[STORAGE_KEY,...LEGACY_STORAGE_KEYS].map(key=>localStorage.getItem(key)).find(value=>value!==null);world=stored?validateWorld(JSON.parse(stored)):createWorld();}
+  try{stored=localStorage.getItem(slot);world=stored!==null?readVillage(stored):createWorld();}
   catch(error){
     if(stored!==null){
       failure(`No s’ha pogut obrir la vila desada: ${error.message} Revisa config.js i torna-ho a provar. Pots descarregar el desament original; no s’ha modificat.`);
       $('#recover-save').hidden=false;
-      $('#recover-save').addEventListener('click',()=>download(new Blob([stored],{type:'application/json'}),'vila-mediterrania-recuperada.json'));
+      $('#recover-save').addEventListener('click',()=>download(new Blob([stored],{type:'application/json'}),'vila-mediterrania-2-recuperada.json'));
       return;
     }
     world=createWorld();storageWarning='No s’ha pogut llegir el desament del navegador.';
@@ -426,7 +428,7 @@ async function init(){
     onTerrainStrokeMove:p=>{if(terrainStroke?.visit(p))refresh();},
     onTerrainStrokeEnd:()=>{terrainStroke=null;},
     onHover:p=>{keyboardCell=p;previewClone(p);previewBridge(p);previewMarket(p);previewPatio(p);previewChurch(p);previewTownHall(p);previewCustom(p);previewBeachBar(p);previewLandmark(p);},onError:failure,onCameraChange:({theta,phi})=>updateCompass($('#compass'),theta,phi)});
-  const animalMotionKey='vila-mediterrania:animal-motion',animalMotionButton=$('#animal-motion-toggle');
+  const animalMotionKey='vila-mediterrania-2:animal-motion',animalMotionButton=$('#animal-motion-toggle');
   const setAnimalMotion=enabled=>{
     scene.animalsMoving=enabled;animalMotionButton.setAttribute('aria-pressed',String(enabled));
     $('#animal-motion-state').textContent=enabled?'activat':'aturat';
@@ -501,10 +503,11 @@ async function init(){
   $('#import').addEventListener('click',()=>{$('#file-input').click();closeMenu();});
   $('#file-input').addEventListener('change',async e=>{
     const file=e.target.files[0];if(!file)return;
-    try{if(file.size>8_000_000)throw new Error('El fitxer és massa gran (màxim 8 MB).');const loaded=validateWorld(JSON.parse(await file.text()));history.push(world);world=loaded;refresh();scene.home();toast('Vila recuperada. Ja pots continuar construint.');}
+    try{if(file.size>8_000_000)throw new Error('El fitxer és massa gran (màxim 8 MB).');const loaded=readVillage(await file.text());history.push(world);world=loaded;refresh();scene.home();toast('Vila recuperada. Ja pots continuar construint.');}
     catch(error){toast(error instanceof SyntaxError?'El fitxer no conté un JSON vàlid.':error.message);}finally{e.target.value='';}
   });
   $('#photo').addEventListener('click',async()=>{closeMenu();try{download(await scene.photograph(),'vila-mediterrania.png');toast('Fotografia preparada.');}catch(error){toast(error.message);}});
+  setupVisits();
   $('#new-village').addEventListener('click',()=>{$('#new-grid-size').value=String(world.gridSize);openDialog('#new-dialog');});
   $('#expand-grid').addEventListener('click',()=>{
     const choices=GRID_SIZES.filter(size=>size>world.gridSize);if(!choices.length)return;
@@ -555,3 +558,45 @@ async function init(){
   if(new URLSearchParams(location.search).get('tool')==='custom')selectTool('custom');
 }
 init().catch(error=>{console.error(error);failure('Cal un navegador amb WebGL 2 i l’acceleració gràfica activada. Si has descarregat el joc, executa Inicia-Windows.bat o obre’l amb un servidor local. Detall: '+error.message);});
+function setupVisits(){
+  const sampleKey='vila-mediterrania-2:carrer';
+  const enter=()=>{
+    try{
+      const data=localStorage.getItem(sampleKey);
+      const next=data===null?carrerDelMar(world.region):readVillage(data);
+      scene.endTerrainStroke();closeMenu();
+      active={world,history,view:{theta:scene.theta,phi:scene.phi,scale:scene.scale,target:scene.target.clone()},panels:controlDrawers.getState(),tool};
+      slot=sampleKey;history=new History();world=next;
+      $('#return-home').hidden=false;$('#sample').hidden=true;
+      refresh(false);selectTool('navigate');controlDrawers.set('palette',false,false);
+      scene.home();scene.theta=.62;scene.phi=.97;scene.scale=18;scene.updateCamera();
+      toast('Carrer del Mar · Els canvis de l’exemple es desen a part.');
+    }catch(error){toast(error.message);}
+  };
+  $('#sample').onclick=enter;
+  $('#return-home').onclick=()=>{
+    scene.endTerrainStroke();closeMenu();
+    ({world,history}=active);slot=STORAGE_KEY;
+    $('#return-home').hidden=true;$('#sample').hidden=false;
+    refresh(false);selectTool(active.tool);Object.assign(scene,active.view);scene.updateCamera();
+    for(const [name,value] of Object.entries(active.panels))controlDrawers.set(name,value);
+    active=null;
+  };
+  try{
+    $('#copy-classic').hidden=classicSave(localStorage)===null;
+    $('#copy-library').hidden=!hasLibrary(localStorage);
+  }catch{}
+  $('#copy-classic').onclick=()=>{
+    try{
+      const next=readVillage(classicSave(localStorage));
+      history.push(world);world=next;refresh();scene.home();closeMenu();
+      toast('Còpia oberta. Pots desfer el canvi.');
+    }catch(error){toast(error.message);}
+  };
+  $('#copy-library').onclick=async()=>{
+    try{
+      const count=await copyLibrary(localStorage);
+      refreshDesigns();closeMenu();toast(count?'Col·leccions copiades: '+count:'No hi ha col·leccions noves. Les existents es conserven.');
+    }catch(error){toast(error.message);}
+  };
+}

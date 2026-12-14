@@ -89,7 +89,7 @@ export async function plan(newVersion){
   const set=async(file,content)=>{if(await read(file)!==content)changes.set(file,content);};
   await set('version.json',JSON.stringify({version})+'\n');
   const versio=await read('VERSIO.txt');
-  await set('VERSIO.txt',versio.replace(/^(Vila Mediterrània — versió )\d+/,`$1${version}`));
+  await set('VERSIO.txt',versio.replace(/^(Vila Mediterrània 2.0 — versió )\d+/,`$1${version}`));
   for(const page of PAGES){
     const {html,modules,skipped}=await versionedPage(page,version);
     await set(page,html);

@@ -2,7 +2,7 @@ import {BALCONY_FACES} from './balcony-facades.js';
 import {CONFIG} from '../config.js';
 import {validateEntrance} from './entrances.js';
 /** Portable building blueprints. No renderer or framework dependency. */
-export const DESIGN_KEY='vila-mediterrania:designs:v4';
+export const DESIGN_KEY='vila-mediterrania-2:designs:v4';
 export const FACE_TYPES=['blank','door','window','arched-window','balcony',...Object.keys(BALCONY_FACES)];
 export const designId=()=>crypto.randomUUID?.()??Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
 const hex=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
@@ -48,7 +48,7 @@ export function validateCatalog(data){
   return designs;
 }
 export const catalogFile=designs=>({format:'vila-buildings',version:4,designs:designs.map(validateDesign)});
-export function loadDesigns(storage){const raw=storage.getItem(DESIGN_KEY)??storage.getItem('vila-mediterrania:designs:v3')??storage.getItem('vila-mediterrania:designs:v2')??storage.getItem('vila-mediterrania:designs:v1');return raw===null?[]:validateCatalog(JSON.parse(raw));}
+export function loadDesigns(storage){const raw=storage.getItem(DESIGN_KEY)??storage.getItem('vila-mediterrania-2:designs:v3')??storage.getItem('vila-mediterrania-2:designs:v2')??storage.getItem('vila-mediterrania-2:designs:v1');return raw===null?[]:validateCatalog(JSON.parse(raw));}
 export function writeDesigns(storage,designs){const data=catalogFile(designs);validateCatalog(data);storage.setItem(DESIGN_KEY,JSON.stringify(data));return data.designs;}
 export function saveDesign(storage,design){
   const d=validateDesign(design),all=loadDesigns(storage),i=all.findIndex(c=>c.id===d.id);if(i<0)all.push(d);else all[i]=d;

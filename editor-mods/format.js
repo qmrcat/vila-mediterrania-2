@@ -5,7 +5,7 @@ import { UNIT, SHAPES } from './constants.js';
 export const MOD_FORMAT = 'vila-mod';
 export const MOD_VERSION = 2;
 export const REQUIRES_MOD_API = 1;
-export const STORAGE_KEY = 'vila-mediterrania-mods-2';
+export const STORAGE_KEY = 'vila-mediterrania-2:mods-2';
 
 // Les mateixes mides que landmarkDimensions() de model.js.
 export const SIZES = [

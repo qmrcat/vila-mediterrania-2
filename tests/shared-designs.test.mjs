@@ -10,9 +10,10 @@ import {SHARED_CATALOG_URL,MAX_CATALOG_BYTES,parseSharedCatalog,loadSharedDesign
 const blueprint=(id,name=id)=>({...newDesign(),id,name});
 const response=(data,options)=>new Response(typeof data==='string'?data:JSON.stringify(data),options);
 
-test('el catàleg inicial existeix, és vàlid i no publica dissenys privats',async()=>{
+test('el catàleg inicial existeix, conserva els dissenys compartits de partida',async()=>{
   assert.equal(SHARED_CATALOG_URL.pathname.endsWith('/biblioteca/catalog.json'),true);
-  assert.deepEqual(parseSharedCatalog(await readFile(SHARED_CATALOG_URL,'utf8')),[]);
+  const designs=parseSharedCatalog(await readFile(SHARED_CATALOG_URL,'utf8'));
+  for(const id of ['b7d3f1a2-6c84-4e19-9f52-3a8d7c0b6e41','944aca84-ecf5-4f78-b50a-25e721695850'])assert.ok(designs.some(d=>d.id===id));
 });
 
 test('afegir i actualitzar conserva els altres dissenys i els identificadors',()=>{
@@ -109,13 +110,13 @@ test('la lectura funciona sota una subcarpeta com GitHub Pages',async t=>{
   const catalog=await readFile(SHARED_CATALOG_URL,'utf8'),requests=[];
   const server=createServer((req,res)=>{
     requests.push(req.url);
-    if(req.url==='/vila-mediterrania/biblioteca/catalog.json'){
+    if(req.url==='/vila-mediterrania-2/biblioteca/catalog.json'){
       res.writeHead(200,{'content-type':'application/json'});res.end(catalog);
     }else{res.writeHead(404);res.end();}
   });
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
-  const url=new URL(`http://127.0.0.1:${server.address().port}/vila-mediterrania/biblioteca/catalog.json`);
-  assert.deepEqual(await loadSharedDesigns({url}),[]);
-  assert.deepEqual(requests,['/vila-mediterrania/biblioteca/catalog.json']);
+  const url=new URL(`http://127.0.0.1:${server.address().port}/vila-mediterrania-2/biblioteca/catalog.json`);
+  assert.deepEqual(await loadSharedDesigns({url}),parseSharedCatalog(catalog));
+  assert.deepEqual(requests,['/vila-mediterrania-2/biblioteca/catalog.json']);
 });

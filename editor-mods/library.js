@@ -6,7 +6,7 @@
 // per no dependre de la llibreria.
 import { newPart, num, isKnownShape, partMaterial, partGroup } from './format.js';
 
-export const LIBRARY_KEY = 'vila-mediterrania-blocks-1';
+export const LIBRARY_KEY = 'vila-mediterrania-2:blocks-1';
 export const BLOCK_FORMAT = 'vila-block';
 
 export const blockId = name => {

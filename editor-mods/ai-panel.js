@@ -8,8 +8,8 @@ import { PROVIDERS, DEFAULT_MODEL } from './ai-providers.js';
 import { generateMod, shrinkImage, totalUsage, previewPrompt } from './ai-generate.js';
 import { SIZES } from './format.js';
 
-const KEY_STORE = 'vila-mediterrania-ai-key-1';
-const PREF_STORE = 'vila-mediterrania-ai-prefs-1';
+const KEY_STORE = 'vila-mediterrania-2:ai-key-1';
+const PREF_STORE = 'vila-mediterrania-2:ai-prefs-1';
 const MAX_PHOTOS = 4;
 
 // Un nom per defecte per a cada foto, per ordre. La primera és la façana
